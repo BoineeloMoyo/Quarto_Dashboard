@@ -142,12 +142,13 @@ p <- ggplot(temp_long, aes(x = Month, y = Districts, fill = Temperature, text =
   geom_tile() +
   scale_fill_gradient2(low = "#abcbcf", mid = "#418186", high = "#1e3435", midpoint = mean(temp_long$Temperature)) +
   theme_minimal() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1),
-  axis.title = element_text(family = "Helvetica", face = "bold", size = 10),
-  axis.text = element_text(family = "Helvetica", size = 10)) +
+  theme(axis.title = element_text(family = "Helvetica", face = "bold", size = 10),
+  axis.text = element_text(family = "Helvetica", size = 10),
+  axis.text.x = element_text(angle = 90, size = 9)) +
   labs(x = NULL, y = NULL, fill = "°C")
 
-ggplotly(p, tooltip = "text")
+ggplotly(p, tooltip = "text") |>
+  config(displayModeBar = FALSE)
 ```
 
 ```{r rainfall}
@@ -175,7 +176,8 @@ p <- ggplot(df, aes(x = date, y = precipitation, group = year)) +
   )
 
 # Interactive
-ggplotly(p, tooltip = "text")
+ggplotly(p, tooltip = "text") |>
+  config(displayModeBar = FALSE)
 
 
 ```
@@ -220,7 +222,8 @@ paste("Month: ", Month, "<br>Humidity: ", Measurement, "g/m³"))) +
   )
 
 # Convert ggplot to plotly for interactivity
-ggplotly(p, tooltip = "text")
+ggplotly(p, tooltip = "text") |>
+  config(displayModeBar = FALSE)
 ```
 
 ### Row {height=50%}
@@ -264,7 +267,8 @@ donut_plotly <- plot_ly(
   )
 
 # Show the interactive chart
-donut_plotly
+donut_plotly |>
+  config(displayModeBar = FALSE)
 ```
 
 # Risk & Emissions {orientation="columns"}
