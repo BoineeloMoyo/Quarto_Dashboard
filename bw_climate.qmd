@@ -331,6 +331,7 @@ read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
 #| title: Overall Climate Risk (/10)
 score_donut(4)
 ```
+
 ### Row {height=30%}
 ```{r cagr}
 #| content: valuebox
