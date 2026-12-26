@@ -135,6 +135,16 @@ data_card <- function(file, about) {
   )
 }
 
+# Smooth area with a bold line; dots with a white ring appear on hover
+smooth_area <- function(e, serie, name, stack = "total") {
+  e_line_(
+    e, deparse(substitute(serie)), name = name, stack = stack, smooth = 0.4, smoothMonotone = "x",
+    symbol = "circle", symbolSize = 11, showSymbol = FALSE,
+    lineStyle = list(width = 3.5), areaStyle = list(opacity = 0.32),
+    emphasis = list(itemStyle = list(borderColor = "#fff", borderWidth = 2.5))
+  )
+}
+
 # Horizontal bars with the value at the tip. `label` and `value` are vectors,
 # listed top to bottom; `track` draws the full scale behind each bar.
 bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
@@ -312,75 +322,120 @@ humidity |>
   )
 ```
 
+```{r emissions_data}
+#| include: false
+ghg <- read_csv("./data/ghg_emissions.csv", show_col_types = FALSE)
+ghg_now <- slice_max(ghg, year, n = 1)
+ghg_prev <- filter(ghg, year == ghg_now$year - 1)
+sectors <- read_csv("./data/ghg_sectors.csv", show_col_types = FALSE) |> slice_max(year, n = 1)
+```
+
 # Risk & Emissions
 
 ## Row {height=130px}
 
+```{r kpi_total}
+#| content: valuebox
+#| title: !expr paste("Total emissions,", ghg_now$year)
+#| icon: cloud-haze2
+#| color: light
+list(value = paste(round(ghg_now$total_mt_co2e, 1), "Mt CO₂e"))
+```
+
+```{r kpi_person}
+#| content: valuebox
+#| title: !expr paste("Emissions per person,", ghg_now$year)
+#| icon: person
+#| color: light
+list(value = paste(round(ghg_now$per_person_t_co2e, 1), "t CO₂e"))
+```
+
+```{r kpi_share}
+#| content: valuebox
+#| title: !expr paste("Share of world emissions,", ghg_now$year)
+#| icon: globe
+#| color: light
+list(value = paste0(round(ghg_now$share_of_world_pct, 2), "%"))
+```
+
 ```{r risk_indicator}
 #| content: valuebox
-#| title: "Climate risk score (out of 10)"
+#| title: !expr "Climate risk score (out of 10)"
 #| icon: shield-exclamation
 #| color: light
 list(value = "4.0")
 ```
 
-```{r global_emms}
-#| content: valuebox
-#| title: "Share of global GHG, 2021"
-#| icon: globe
-#| color: light
-list(value = "0.05%")
-```
-
-```{r cagr}
-#| content: valuebox
-#| title: "Annual GHG growth, 1990–2021"
-#| icon: graph-up-arrow
-#| color: light
-list(value = "1.5%")
-```
-
-## Row {height=430px}
+## Row {height=450px}
 
 ```{r ghg_trends}
-#| title: GHG emissions by gas, 2000–2021 (Mt CO₂e, excluding land use)
-ghg <- read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
-  mutate(across(-Year, ~ round(.x / 1e6, 2)), total = CO2 + N20 + CH4 + FGas)
-ghg_peak <- slice_max(ghg, total, n = 1)
-co2_change <- 100 * (last(ghg$CO2) / first(ghg$CO2) - 1)
-
-# A stacked area keeps the y axis meaningful: its height is total emissions
+#| title: !expr paste0("Greenhouse gas emissions by gas, 2010–", ghg_now$year, " (Mt CO₂e)")
 ghg |>
-  mutate(Year = as.character(Year)) |>
-  e_charts(Year, boundaryGap = FALSE) |>
-  e_area(CO2, name = "CO₂", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
-  e_area(N20, name = "N₂O", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
-  e_area(CH4, name = "CH₄", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
-  e_area(FGas, name = "F-gases", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
+  mutate(year = as.character(year)) |>
+  e_charts(year) |>
+  smooth_area(co2_mt, "CO₂ (incl. land use)") |>
+  smooth_area(methane_mt_co2e, "Methane") |>
+  smooth_area(nitrous_oxide_mt_co2e, "Nitrous oxide") |>
   e_color(pal$gases) |>
   style_chart(legend = TRUE) |>
   e_x_axis(boundaryGap = FALSE) |>
+  e_legend(icon = "circle", itemWidth = 11, itemHeight = 11, itemGap = 16) |>
+  e_tooltip(
+    axisPointer = list(type = "line", lineStyle = list(type = "dashed", color = "#9fb0ae")),
+    padding = c(10, 14), valueFormatter = htmlwidgets::JS("function(v){return v + ' Mt';}"),
+    extraCssText = "border-radius:10px;box-shadow:0 6px 20px rgba(11,59,58,.14)"
+  ) |>
+  e_toolbox(right = 0, top = 0, itemSize = 13, itemGap = 12, iconStyle = list(borderColor = pal$ink_soft)) |>
+  e_toolbox_feature("dataZoom", yAxisIndex = "none", title = list(zoom = "Zoom", back = "Undo zoom")) |>
+  e_toolbox_feature("restore", title = "Reset") |>
+  e_toolbox_feature("saveAsImage", title = "Save image", name = "botswana-ghg-emissions") |>
   with_insight(
-    "<b>CO₂ is up ", round(co2_change), "% since 2000.</b> The sharp peaks, like ", ghg_peak$Year,
-    ", come from methane and nitrous oxide instead."
+    "<b>Emissions reached ", round(ghg_now$total_mt_co2e, 1), " Mt in ", ghg_now$year, ", ",
+    if (ghg_now$total_mt_co2e >= ghg_prev$total_mt_co2e) "up " else "down ",
+    abs(round(100 * (ghg_now$total_mt_co2e / ghg_prev$total_mt_co2e - 1))), "% in a year.</b> ",
+    "Methane and nitrous oxide drive most of the swings."
   )
 ```
 
 ```{r co2_emissions}
-#| title: Where emissions come from, 2021
+#| title: !expr paste("Where emissions come from,", sectors$year)
+sector_groups <- with(sectors, c(
+  "Agriculture" = agriculture,
+  "Electricity & heat" = electricity_and_heat,
+  "Transport" = transport + aviation_and_shipping,
+  "Buildings & industry" = buildings + industry + manufacturing_and_construction +
+    fugitive + other_fuel_combustion,
+  "Land use & waste" = land_use_change_and_forestry + waste
+))
 waffle_chart(
-  label = c("Land use", "Agriculture", "Energy", "Waste & industry"),
-  value = c(41.1, 14.2, 6.5, 0.2694 + 0.2247) |> round(1),
-  icon  = c("tree-fill", "flower1", "lightning-charge-fill", "recycle"),
-  color = c("#0b3b3a", "#12756a", "#3fa392", "#7dbfb1"),
+  label = names(sector_groups), value = round(unname(sector_groups), 1),
+  icon  = c("flower1", "lightning-charge-fill", "truck", "building", "recycle"),
+  color = c("#0b3b3a", "#0f6259", "#1f8a7b", "#4fa898", "#7dbfb1"),
   unit  = "Mt CO₂e"
 ) |>
   with_insight(
-    "<b>Two of every three tonnes come from land use.</b> Each tile is 1% of the total."
+    "<b>", names(which.max(sector_groups)), " produces ",
+    round(100 * max(sector_groups) / sum(sector_groups)), "% of emissions.</b> Each tile is 1% of the total."
   )
 ```
 
-## Row {height=320px}
+## Row {height=340px}
+
+```{r per_person}
+#| title: Emissions per person (tonnes CO₂e)
+person_peak <- slice_max(ghg, per_person_t_co2e, n = 1)
+ghg |>
+  mutate(year = as.character(year)) |>
+  e_charts(year) |>
+  smooth_area(per_person_t_co2e, "Per person", stack = NULL) |>
+  e_color(pal$teal) |>
+  style_chart() |>
+  e_x_axis(boundaryGap = FALSE) |>
+  with_insight(
+    "<b>Each person accounts for ", round(ghg_now$per_person_t_co2e, 1), " tonnes a year.</b> The peak was ",
+    round(person_peak$per_person_t_co2e, 1), " tonnes in ", person_peak$year, "."
+  )
+```
 
 ```{r risk_scores}
 #| title: INFORM risk components (out of 10)

@@ -88,7 +88,7 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
     transition: opacity 0.2s;
     animation: tile-in 0.35s ease-out backwards;
   }
-  .waffle-key { display: grid; gap: 0.7rem; flex: 0 0 auto; }
+  .waffle-key { display: grid; gap: 0.55rem; flex: 0 0 auto; }
   .key {
     display: flex; flex-direction: row; gap: 0.6rem; align-items: flex-start;
     transition: opacity 0.2s; cursor: default;
@@ -102,7 +102,7 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .key-label { font-size: 0.8rem; line-height: 1.25; }
   .key-value { font-size: 0.75rem; color: $ink-soft; line-height: 1.25; }
 
-  @for $g from 1 through 4 {
+  @for $g from 1 through 5 {
     .waffle-wrap:has(.g#{$g}:hover) :is(.tile, .key):not(.g#{$g}) { opacity: 0.2; }
   }
 }
