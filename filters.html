@@ -5,7 +5,7 @@ window.addEventListener("load", function () {
   const D = JSON.parse(document.getElementById("climate-data").textContent);
   const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const HOT = "#c4532d", COOL = "#3f6fc4", TEAL = "#008975", DRY = "#c9761a";
+  const TEAL = "#008975", ORANGE = "#c9761a";
   const $id = (id) => document.getElementById(id);
   const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
   const sum = (a) => a.reduce((s, x) => s + x, 0);
@@ -62,7 +62,7 @@ window.addEventListener("load", function () {
     const yl = (d) => d.y + (d.n < 12 ? "*" : "");
     chart("c-anom").setOption({
       xAxis: { data: years.map(yl) },
-      series: [{ data: years.map((d) => ({ value: d.a, itemStyle: { color: d.a >= 0 ? HOT : COOL, borderRadius: d.a >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] } })) }],
+      series: [{ data: years.map((d) => ({ value: d.a, itemStyle: { color: d.a >= 0 ? ORANGE : TEAL, borderRadius: d.a >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] } })) }],
     });
     const warm = years.reduce((a, b) => (b.a > a.a ? b : a));
     const above = years.filter((d) => d.a > 0).length;
@@ -86,7 +86,7 @@ window.addEventListener("load", function () {
     chart("c-rain").setOption({
       xAxis: { data: seasons.map((d) => d.s) },
       series: [{
-        data: seasons.map((d) => ({ value: d.mm, itemStyle: { color: d.mm >= normalRain ? TEAL : DRY } })),
+        data: seasons.map((d) => ({ value: d.mm, itemStyle: { color: d.mm >= normalRain ? TEAL : ORANGE } })),
         markLine: { symbol: "none", silent: true, animation: false, data: seasons.length ? [{ yAxis: normalRain }] : [],
           lineStyle: { color: "#5a6e6d", width: 1.5, type: [6, 4] },
           label: { position: "insideEndTop", color: "#17302f", fontWeight: 600, backgroundColor: "#fff", padding: [2, 5], borderRadius: 4, formatter: "Normal " + normalRain + " mm" } },
