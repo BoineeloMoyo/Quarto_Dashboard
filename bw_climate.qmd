@@ -123,7 +123,7 @@ data_card <- function(file, about) {
       p(class = "about", about),
       div(
         class = "data-bar",
-        span(class = "meta", sprintf("%s rows × %d columns · %.0f KB",
+        span(class = "meta", sprintf("%s rows, %d columns, %.0f KB",
                                      format(nrow(d), big.mark = ","), ncol(d), ceiling(file.size(path) / 1024))),
         a(class = "btn btn-primary btn-sm", href = path, download = file,
           tags$i(class = "bi bi-download"), " Download CSV")
