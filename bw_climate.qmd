@@ -184,26 +184,46 @@ bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
 jquerylib::jquery_core()
 ```
 
-**Dashboard Overview**
-
-This interactive dashboard offers a comprehensive visualization of Botswana's climate metrics, providing key insights into the country's climate status. It highlights essential factors such as temperature trends, greenhouse gas emissions (GHG), rainfall patterns, humidity, and natural hazards occurrence likelihood, enabling users to better understand the broader climate trends affecting Botswana. By providing these visualizations, the dashboard serves as a tool for climate-related decision-making, research, and public awareness, offering valuable insights into Botswana’s current climate situation. 
-
-**Data Sources**
-
-* [World Bank's Climate Knowledge Portal](https://climateknowledgeportal.worldbank.org/country/botswana/vulnerability)  
-* [Emissions Index](https://www.emission-index.com/countries/botswana)
-* [Statistics Botswana](https://www.statsbots.org.bw/sites/default/files/publications/Botswana%20Environment%20Natural%20Disaster%20Digest_2017.pdf) 
-* [World Data](https://www.worlddata.info/africa/botswana/climate.php) 
-* [IMF](https://climatedata.imf.org/pages/country-data)
-
-**Date:**    `r Sys.Date()`   
-**Author:**  [**Boineelo Moyo**](https://boineelomoyo.github.io/Portfolio/)   
-
-::: {.callout-note collapse="true"}
-## Further-Information
-
-More information about how we are worsening our climate change challenges and impacting electricity and vegetation can be found on [this publication](https://link.springer.com/article/10.1007/s41976-024-00171-7).
-:::
+```{r sidebar}
+#| echo: false
+newest <- read_csv("./data/climate_monthly.csv", show_col_types = FALSE) |> slice_max(year * 100 + month, n = 1, with_ties = FALSE)
+newest_ghg <- max(read_csv("./data/ghg_emissions.csv", show_col_types = FALSE)$year)
+source_row <- function(icon, name, what, url) {
+  a(class = "source", href = url, target = "_blank", rel = "noopener",
+    tags$i(class = paste0("bi bi-", icon)),
+    span(tags$b(name), tags$small(what)))
+}
+div(
+  class = "side",
+  tags$p(class = "lead-line", "How Botswana's climate is changing, and what the country emits."),
+  div(class = "fresh",
+      tags$i(class = "bi bi-arrow-repeat"),
+      span(tags$b("Weather to ", month.name[newest$month], " ", newest$year), tags$small("Emissions to ", newest_ghg))),
+  tags$h2("Explore"),
+  tags$ul(
+    class = "guide",
+    tags$li(tags$b("Climate"), " Pick a district and years to compare heat and rain with normal."),
+    tags$li(tags$b("Risk & Emissions"), " See which gases and sectors matter most."),
+    tags$li(tags$b("Data"), " Browse and download every table.")
+  ),
+  tags$details(
+    tags$summary("What does \"normal\" mean?"),
+    tags$p("The 1991\u20132020 average for the same place and month. Rain seasons run from July to June."),
+    tags$p("Weather comes from satellite and model estimates at one point per district, so it can differ from local stations.")
+  ),
+  tags$h2("Sources"),
+  source_row("cloud-sun", "NASA POWER", "Temperature, rain, humidity", "https://power.larc.nasa.gov/"),
+  source_row("sun", "Open-Meteo", "Sunshine hours", "https://open-meteo.com/en/docs/historical-weather-api"),
+  source_row("cloud-haze2", "Our World in Data", "Emissions by gas and sector", "https://ourworldindata.org/profile/co2/botswana"),
+  source_row("shield-exclamation", "IMF", "INFORM climate risk scores", "https://climatedata.imf.org/pages/country-data"),
+  source_row("exclamation-triangle", "Statistics Botswana", "Natural hazards, 2017 digest", "https://www.statsbots.org.bw/sites/default/files/publications/Botswana%20Environment%20Natural%20Disaster%20Digest_2017.pdf"),
+  div(class = "author",
+      span(class = "avatar", "BM"),
+      span(tags$small("Created by"), a(href = "https://boineelomoyo.github.io/Portfolio/", target = "_blank", rel = "noopener", "Boineelo Moyo"))),
+  a(class = "paper", href = "https://link.springer.com/article/10.1007/s41976-024-00171-7", target = "_blank", rel = "noopener",
+    tags$i(class = "bi bi-journal-text"), " Related research on climate, electricity and vegetation")
+)
+```
 
 # Climate
 

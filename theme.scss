@@ -155,10 +155,46 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   color: $ink-soft;
 
   strong { color: $ink; }
-  ul { padding-left: 1.1rem; }
-  .callout { border-color: $line; border-left-color: $teal; }
-  .callout-header { background: #e6f1ef !important; }
-  .callout-icon::before { filter: grayscale(1); }
+}
+.sidebar .side {
+  display: block;
+  > * { margin: 0 0 0.9rem; }
+  small { display: block; font-size: 0.76rem; color: $ink-soft; }
+  a { text-decoration: none; }
+  h2 { margin: 1.3rem 0 0.5rem; font-size: 0.8rem; font-weight: 700; color: $ink; border: 0; padding: 0; }
+
+  .lead-line { font-size: 1.05rem; line-height: 1.4; font-weight: 600; color: $ink; padding-right: 1.5rem; }
+  .fresh {
+    display: flex; flex-direction: row; gap: 0.6rem; align-items: center;
+    padding: 0.6rem 0.75rem; background: #e9f4f1; border-radius: 8px;
+    .bi { color: $teal; font-size: 1.1rem; }
+  }
+  .guide {
+    list-style: none; padding: 0;
+    li { margin: 0 0 0.6rem; line-height: 1.4; }
+    li b { display: block; }
+  }
+  details {
+    border: 1px solid $line; border-radius: 8px; padding: 0.55rem 0.75rem;
+    summary { font-weight: 600; color: $ink; cursor: pointer; }
+    p { margin: 0.5rem 0 0; font-size: 0.82rem; line-height: 1.45; }
+  }
+  .source {
+    display: flex; gap: 0.6rem; align-items: center; margin: 0 -0.4rem 0.15rem; padding: 0.4rem;
+    border-radius: 8px; color: $ink; line-height: 1.25;
+    .bi { flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #e9f4f1; color: $teal; }
+    &:hover { background: #f3f6f5; b { color: $teal; } }
+  }
+  .author {
+    display: flex; flex-direction: row; gap: 0.6rem; align-items: center;
+    margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid $line;
+    a { font-weight: 600; }
+  }
+  .avatar {
+    flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+    background: $teal-dark; color: #fff; font-size: 0.75rem; font-weight: 700;
+  }
+  .paper { display: block; font-size: 0.8rem; }
 }
 
 // Phones: stacked cards take the height they need instead of equal shares
