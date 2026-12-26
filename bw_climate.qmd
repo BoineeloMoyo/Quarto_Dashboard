@@ -4,6 +4,7 @@ format:
   dashboard:
     orientation: rows
     scrolling: true
+    include-after-body: filters.html
     theme: [default, theme.scss]
     nav-buttons: [github]
     github: https://github.com/BoineeloMoyo/Quarto_Dashboard/
@@ -20,7 +21,7 @@ for (loc in c("en_US.UTF-8", "C.UTF-8")) {
 }
 invisible(Sys.setlocale("LC_TIME", "C"))
 
-packages <- c("dplyr", "tidyr", "readr", "echarts4r", "htmltools", "jquerylib")
+packages <- c("dplyr", "tidyr", "readr", "echarts4r", "htmltools", "jquerylib", "jsonlite")
 missing_packages <- setdiff(packages, rownames(installed.packages()))
 if (length(missing_packages) > 0) {
   install.packages(missing_packages, repos = "https://cloud.r-project.org")
@@ -39,7 +40,8 @@ month_order <- month.abb
 chart_font <- "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 
 # Shared look for every chart: type, axes, grid, tooltip and legend
-style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 20) {
+style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 20, legend_icon = "roundRect",
+                        formatter = NULL, unit = "") {
   e |>
     e_text_style(fontFamily = chart_font, color = pal$ink) |>
     e_x_axis(
@@ -52,11 +54,15 @@ style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 2
       splitLine = list(lineStyle = list(color = pal$line))
     ) |>
     e_grid(top = if (legend) 34 else 14, bottom = 6, left = left, right = right, containLabel = TRUE) |>
-    e_legend(show = legend, top = 0, left = 0, icon = "roundRect", itemWidth = 12, itemHeight = 8,
+    e_legend(show = legend, top = 0, left = 0, icon = legend_icon, itemWidth = 11, itemHeight = if (legend_icon == "circle") 11 else 8, itemGap = 16,
              textStyle = list(color = pal$ink_soft)) |>
     e_tooltip(
-      trigger = trigger, confine = TRUE, backgroundColor = "#fff", borderColor = pal$line, borderWidth = 1,
-      textStyle = list(color = pal$ink, fontSize = 12)
+      trigger = trigger, formatter = formatter, confine = TRUE,
+      backgroundColor = "#fff", borderColor = pal$line, borderWidth = 1, padding = c(10, 14),
+      textStyle = list(color = pal$ink, fontSize = 12),
+      axisPointer = list(type = "line", lineStyle = list(type = "dashed", color = "#9fb0ae")),
+      valueFormatter = htmlwidgets::JS(sprintf("function(v){return v == null || v === '-' ? '-' : v + '%s';}", unit)),
+      extraCssText = "border-radius:10px;box-shadow:0 6px 20px rgba(11,59,58,.14)"
     )
 }
 
@@ -145,6 +151,13 @@ smooth_area <- function(e, serie, name, stack = "total") {
   )
 }
 
+# A styled chart with no data yet: filters.html fills it in when the page loads
+# and again whenever a filter changes.
+blank <- function(id, x = month.abb, y = 0) {
+  data.frame(x = x, y = y, y2 = y) |> e_charts(x, elementId = id)
+}
+live_insight <- function(chart, id) with_insight(chart, "<span id='", id, "'></span>")
+
 # Horizontal bars with the value at the tip. `label` and `value` are vectors,
 # listed top to bottom; `track` draws the full scale behind each bar.
 bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
@@ -194,132 +207,147 @@ More information about how we are worsening our climate change challenges and im
 
 # Climate
 
-## Row {height=130px}
+```{r climate_data}
+#| include: false
+climate <- read_csv("./data/climate_monthly.csv", show_col_types = FALSE)
+normals <- read_csv("./data/climate_normals.csv", show_col_types = FALSE)
+sunshine <- read_csv("./data/sunshine.csv", show_col_types = FALSE)
+district_names <- sort(unique(climate$district))
+first_year <- min(climate$year)
+last_year <- max(climate$year)
+last_month <- climate |> filter(year == last_year) |> pull(month) |> max()
 
-```{r sunshine}
-#| content: valuebox
-#| title: "Sunshine per year"
-#| icon: sun
-#| color: light
-list(value = "3,436 hrs")
+# Compact copy of the data for the browser; districts are 0-based positions
+climate_json <- toJSON(list(
+  districts = district_names,
+  monthly = climate |>
+    transmute(match(district, district_names) - 1, year, month, avg_max_temp_c, rainfall_mm, abs_humidity_g_m3) |>
+    as.matrix() |> unname(),
+  normals = normals |>
+    transmute(match(district, district_names) - 1, month, avg_max_temp_c, rainfall_mm) |>
+    as.matrix() |> unname(),
+  sunshine = sunshine$sunshine_hours[match(district_names, sunshine$district)],
+  sunYear = unbox(sunshine$year[1])
+), digits = 2)
 ```
 
-```{r avr_temp}
+## Row {height=74px}
+
+```{r filters}
+year_select <- function(id, selected) {
+  tags$select(id = id, class = "form-select form-select-sm", lapply(first_year:last_year, function(y) {
+    tags$option(value = y, selected = if (y == selected) NA, y)
+  }))
+}
+div(
+  class = "filters",
+  tags$label(span("District"), tags$select(
+    id = "f-district", class = "form-select form-select-sm",
+    tags$option(value = "all", "All districts"),
+    lapply(district_names, function(d) tags$option(value = d, d))
+  )),
+  tags$label(span("From"), year_select("f-from", first_year)),
+  tags$label(span("To"), year_select("f-to", last_year)),
+  tags$button(id = "f-reset", type = "button", class = "btn btn-sm", "Reset"),
+  span(id = "f-status", class = "status", `aria-live` = "polite"),
+  tags$script(id = "climate-data", type = "application/json", HTML(climate_json))
+)
+```
+
+## Row {height=150px}
+
+```{r kpi_temp}
 #| content: valuebox
 #| title: "Average daytime high"
 #| icon: thermometer-half
 #| color: light
-# Mean of the monthly maximums across all districts and months
-high_temps <- read_csv("./data/high_temps.csv", show_col_types = FALSE)
-avg_daytime_high <- round(mean(as.matrix(select(high_temps, -Districts))), 1)
-list(value = paste0(avg_daytime_high, "°C"))
+list(value = "...")
 ```
 
-```{r annual_rain}
+```{r kpi_rain}
 #| content: valuebox
-#| title: "Average annual rainfall"
+#| title: "Average rain per season"
 #| icon: cloud-rain
 #| color: light
-# Mean of the yearly totals, 2003-2023
-rainfall <- read_csv("./data/bw_rainfall.csv", show_col_types = FALSE)
-avg_annual_rain <- rainfall |>
-  group_by(year) |>
-  summarise(total = sum(precipitation)) |>
-  pull(total) |>
-  mean() |>
-  round()
-list(value = paste(avg_annual_rain, "mm"))
+list(value = "...")
 ```
 
-## Row {height=430px}
+```{r kpi_sun}
+#| content: valuebox
+#| title: !expr paste("Sunshine in", sunshine$year[1])
+#| icon: sun
+#| color: light
+list(value = "...")
+```
+
+## Row {height=420px}
+
+```{r temp_trend}
+#| title: Daytime high by month (°C)
+blank("c-temp") |>
+  e_line(y, name = "Monthly average", symbol = "none", smooth = 0.3, lineStyle = list(width = 1.2, opacity = 0.55)) |>
+  e_line(y2, name = "12-month average", symbol = "none", smooth = 0.3, lineStyle = list(width = 3.5)) |>
+  e_color(c("#e8935f", "#7d2a17")) |>
+  style_chart(legend = TRUE, unit = "°C") |>
+  e_x_axis(boundaryGap = FALSE) |>
+  e_y_axis(scale = TRUE) |>
+  live_insight("i-temp")
+```
+
+```{r temp_anomaly}
+#| title: Temperature compared with normal (°C)
+blank("c-anom") |>
+  e_bar(y, name = "Difference from normal", barMaxWidth = 24) |>
+  style_chart(unit = "°C") |>
+  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11), axisLine = list(onZero = FALSE, show = FALSE)) |>
+  live_insight("i-anom")
+```
+
+## Row {height=420px}
+
+```{r rain_seasons}
+#| title: Rainfall per season compared with normal (mm)
+blank("c-rain") |>
+  e_bar(y, name = "Rainfall (mm)", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
+  style_chart(unit = " mm") |>
+  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11)) |>
+  live_insight("i-rain")
+```
 
 ```{r heatmap}
-#| title: Average monthly maximum temperature by district (°C)
-hottest <- high_temps |>
-  pivot_longer(-Districts, names_to = "Month", values_to = "Temperature") |>
-  slice_max(Temperature, n = 1, with_ties = FALSE)
-
-# Districts run from coolest (bottom) to hottest (top)
-high_temps |>
-  mutate(avg = rowMeans(across(-Districts))) |>
-  arrange(avg) |>
-  select(-avg) |>
-  pivot_longer(-Districts, names_to = "Month", values_to = "Temperature") |>
-  e_charts(Month) |>
-  e_heatmap(Districts, Temperature, name = "Max temperature",
+#| title: Average daytime high by district (°C)
+data.frame(Month = month.abb[1:2], District = district_names[1:2], Temperature = c(20, 37)) |>
+  e_charts(Month, elementId = "c-heat") |>
+  e_heatmap(District, Temperature, name = "Daytime high",
             itemStyle = list(borderColor = "#fff", borderWidth = 1)) |>
   e_visual_map(Temperature, calculable = FALSE, orient = "vertical", right = 0, top = "middle",
-               itemWidth = 10, itemHeight = 110,
-               text = paste0(round(rev(range(select(high_temps, -Districts)))), "°"), inRange = list(color = pal$heat_ramp),
+               itemWidth = 10, itemHeight = 110, inRange = list(color = pal$heat_ramp),
                textStyle = list(color = pal$ink_soft, fontSize = 11)) |>
-  style_chart(trigger = "item", right = 56) |>
-  e_tooltip(formatter = htmlwidgets::JS(
+  style_chart(trigger = "item", right = 56, formatter = htmlwidgets::JS(
     "function(p){return p.value[1] + ', ' + p.value[0] + '<br><b>' + p.value[2] + '°C</b>';}"
   )) |>
-  with_insight(
-    "<b>November, not midsummer, is the hottest month.</b> It peaks at ", hottest$Temperature,
-    "°C in ", hottest$Districts, ", while June and July are the coolest."
-  )
+  live_insight("i-heat")
 ```
 
-```{r line}
-#| title: Daytime land surface temperature, 2004–2020 (°C)
-lst <- read_csv("./data/temperature_series.csv", show_col_types = FALSE) |>
-  mutate(Date = as.Date(Year, format = "%b %d, %Y"))
-lst_peak <- slice_max(lst, LST_Day, n = 1, with_ties = FALSE)
+## Row {height=360px}
 
-lst |>
-  e_charts(Date) |>
-  e_line(LST_Day, name = "Daytime LST", symbol = "none", lineStyle = list(width = 1.5)) |>
-  e_color(pal$heat) |>
-  style_chart() |>
-  e_y_axis(min = 10) |>
-  with_insight(
-    "<b>The ground reached ", round(lst_peak$LST_Day, 1), "°C in ", format(lst_peak$Date, "%B %Y"),
-    ".</b> This is how hot the surface gets, so it runs higher than air temperature."
-  )
-```
-
-## Row {height=370px}
-
-```{r rainfall}
-#| title: Rainfall every 5 days, 2003–2023 (mm)
-yearly_rain <- rainfall |> group_by(year) |> summarise(total = sum(precipitation))
-wettest <- slice_max(yearly_rain, total, n = 1)
-driest <- slice_min(yearly_rain, total, n = 1)
-wet_share <- sum(rainfall$precipitation[substr(rainfall$month, 1, 3) %in% c("Nov", "Dec", "Jan", "Feb", "Mar")]) /
-  sum(rainfall$precipitation)
-
-rainfall |>
-  mutate(Date = as.Date(paste(year, month), format = "%Y %b-%d")) |>
-  e_charts(Date) |>
-  e_line(precipitation, name = "Rainfall", symbol = "none", lineStyle = list(width = 1),
-         areaStyle = list(opacity = 0.15)) |>
-  e_color(pal$teal) |>
-  style_chart() |>
-  with_insight(
-    "<b>", round(100 * wet_share), "% of rain falls from November to March.</b> Totals swing widely, from ",
-    round(driest$total), " mm in ", driest$year, " to ", round(wettest$total), " mm in ", wettest$year, "."
-  )
+```{r rain_calendar}
+#| title: Rain through the year (mm per month)
+blank("c-cal") |>
+  e_bar(y, name = "Selected years", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
+  e_line(y2, name = "Normal (1991–2020)", symbol = "none", smooth = 0.4, lineStyle = list(width = 2)) |>
+  e_color(c(pal$teal, pal$ink)) |>
+  style_chart(legend = TRUE, unit = " mm") |>
+  live_insight("i-cal")
 ```
 
 ```{r humidity}
 #| title: Absolute humidity by month (g/m³)
-humidity <- read_csv("./data/humidity_BW.csv", show_col_types = FALSE)
-humid <- slice_max(humidity, Measurement, n = 1)
-dry <- slice_min(humidity, Measurement, n = 1)
-
-humidity |>
-  arrange(match(Month, month_order)) |>
-  e_charts(Month) |>
-  e_bar(Measurement, name = "Humidity", barMaxWidth = 24,
-        itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
+blank("c-hum") |>
+  e_bar(y, name = "Humidity", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
   e_color(pal$teal) |>
-  style_chart() |>
-  with_insight(
-    "<b>", month.name[match(humid$Month, month_order)], " air holds ", round(humid$Measurement / dry$Measurement, 1),
-    " times the moisture of ", month.name[match(dry$Month, month_order)], "</b>, tracking the rainy season."
-  )
+  style_chart(unit = " g/m³") |>
+  live_insight("i-hum")
 ```
 
 ```{r emissions_data}
@@ -332,7 +360,7 @@ sectors <- read_csv("./data/ghg_sectors.csv", show_col_types = FALSE) |> slice_m
 
 # Risk & Emissions
 
-## Row {height=130px}
+## Row {height=150px}
 
 ```{r kpi_total}
 #| content: valuebox
@@ -369,22 +397,16 @@ list(value = "4.0")
 ## Row {height=450px}
 
 ```{r ghg_trends}
-#| title: !expr paste0("Greenhouse gas emissions by gas, 2010–", ghg_now$year, " (Mt CO₂e)")
+#| title: Greenhouse gas emissions by gas (Mt CO₂e)
 ghg |>
   mutate(year = as.character(year)) |>
-  e_charts(year) |>
+  e_charts(year, elementId = "c-ghg") |>
   smooth_area(co2_mt, "CO₂ (incl. land use)") |>
   smooth_area(methane_mt_co2e, "Methane") |>
   smooth_area(nitrous_oxide_mt_co2e, "Nitrous oxide") |>
   e_color(pal$gases) |>
-  style_chart(legend = TRUE) |>
+  style_chart(legend = TRUE, legend_icon = "circle", unit = " Mt") |>
   e_x_axis(boundaryGap = FALSE) |>
-  e_legend(icon = "circle", itemWidth = 11, itemHeight = 11, itemGap = 16) |>
-  e_tooltip(
-    axisPointer = list(type = "line", lineStyle = list(type = "dashed", color = "#9fb0ae")),
-    padding = c(10, 14), valueFormatter = htmlwidgets::JS("function(v){return v + ' Mt';}"),
-    extraCssText = "border-radius:10px;box-shadow:0 6px 20px rgba(11,59,58,.14)"
-  ) |>
   e_toolbox(right = 0, top = 0, itemSize = 13, itemGap = 12, iconStyle = list(borderColor = pal$ink_soft)) |>
   e_toolbox_feature("dataZoom", yAxisIndex = "none", title = list(zoom = "Zoom", back = "Undo zoom")) |>
   e_toolbox_feature("restore", title = "Reset") |>
@@ -429,7 +451,7 @@ ghg |>
   e_charts(year) |>
   smooth_area(per_person_t_co2e, "Per person", stack = NULL) |>
   e_color(pal$teal) |>
-  style_chart() |>
+  style_chart(unit = " t") |>
   e_x_axis(boundaryGap = FALSE) |>
   with_insight(
     "<b>Each person accounts for ", round(ghg_now$per_person_t_co2e, 1), " tonnes a year.</b> The peak was ",
@@ -463,29 +485,29 @@ bar_chart(
 
 ## Row {height=420px}
 
-```{r data_temps}
-#| title: Maximum temperature by district
-data_card("high_temps.csv", "Average monthly maximum temperature (°C) for 15 districts.")
+```{r data_climate}
+#| title: Monthly climate by district
+data_card("climate_monthly.csv", "Average daytime high, average temperature, rainfall and humidity for 15 districts, from January 2010. Source: NASA POWER.")
 ```
 
-```{r data_rain}
-#| title: Rainfall
-data_card("bw_rainfall.csv", "Rainfall in mm for every 5-day period, 2003 to 2023.")
-```
-
-```{r data_lst}
-#| title: Land surface temperature
-data_card("temperature_series.csv", "Daytime land surface temperature (°C) every 8 days, November 2004 to October 2020.")
+```{r data_normals}
+#| title: Climate normals
+data_card("climate_normals.csv", "The 1991–2020 average for each district and month, used as normal in the charts. Source: NASA POWER.")
 ```
 
 ## Row {height=420px}
 
 ```{r data_ghg}
-#| title: Greenhouse gas emissions
-data_card("bw_ghg.csv", "Yearly emissions by gas in tonnes of CO₂ equivalent, 2000 to 2021, excluding land use.")
+#| title: Emissions by gas
+data_card("ghg_emissions.csv", "Yearly totals in million tonnes of CO₂ equivalent, per person and as a share of the world. Source: Our World in Data.")
 ```
 
-```{r data_humidity}
-#| title: Absolute humidity
-data_card("humidity_BW.csv", "Average absolute humidity (g/m³) for each month.")
+```{r data_sectors}
+#| title: Emissions by sector
+data_card("ghg_sectors.csv", "Yearly emissions by sector in million tonnes of CO₂ equivalent. Source: Climate Watch via Our World in Data.")
+```
+
+```{r data_sun}
+#| title: Sunshine hours
+data_card("sunshine.csv", "Total hours of sunshine in the last full year, by district. Source: Open-Meteo.")
 ```
