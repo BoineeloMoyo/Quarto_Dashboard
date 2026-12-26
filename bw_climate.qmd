@@ -7,27 +7,25 @@ format:
     github: https://github.com/BoineeloMoyo/Quarto_Dashboard/
 ---
 
-```{r setup_pkgs, include=FALSE}
-
-if (!requireNamespace("install.load", quietly = TRUE)) 
-  install.packages("install.load")
-install.load::install_load("plotly","quarto", "gt", "scales", "readr", "dplyr", "knitr", "ggplot2", "ggrepel",  "kableExtra", "htmltools", "echarts4r")
-```
-
 ```{r setup}
 #| context: setup
-library(ggplot2)
-library(tidyverse)
-library(dplyr)
-library(tidyr)
-library(knitr)
-library(reshape2)
-library(scales)
-library(kableExtra)
-library(htmltools)
-library(readr) 
-library(plotly) 
+#| include: false
+
+# Render in UTF-8 so symbols such as the degree sign survive on any machine,
+# and parse English month names whatever the system language is.
+for (loc in c("en_US.UTF-8", "C.UTF-8")) {
+  if (nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc)))) break
+}
+invisible(Sys.setlocale("LC_TIME", "C"))
+
+packages <- c("dplyr", "tidyr", "readr", "ggplot2", "plotly", "echarts4r", "htmltools")
+missing_packages <- setdiff(packages, rownames(installed.packages()))
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+invisible(lapply(packages, library, character.only = TRUE))
 ```
+
 #  {.sidebar}
 
 This dashboard displays the following:
@@ -58,8 +56,6 @@ More information about how we are worsening our climate change challenges and im
 ### Row {height=30%}
 
 ```{r total_sunshine_card}
-
-library(echarts4r)
 
 e_charts() |> 
   e_gauge(3436, "Total Hours", 
@@ -173,9 +169,6 @@ ggplotly(p, tooltip = "text")
 ```{r rainfall}
 #| title: Average Rainfall Patterns
 
-library(tidyverse)
-library(plotly)
-
 # Load rainfall data
 df <- read_csv("./data/bw_rainfall.csv")
 
@@ -251,8 +244,6 @@ ggplotly(p, tooltip = "text")
 ### Row {height=50%}
 ```{r co2_emissions}
 #| title: GHG Emissions in metric tonnes of CO2
-
-library(plotly)
 
 # Define data
 sectors <- c("Land use", "Agriculture", "Energy", "Waste", "Industrial Processes")
@@ -408,7 +399,6 @@ vulnerability_data |>
 ### Row {height=50%}
 ```{r line}
 #| title: Temperature trends
-library(readr)
 temperature <- read_csv("./data/temperature_series.csv")
 
 # Plot LST_Day as interactive area chart
