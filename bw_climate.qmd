@@ -220,7 +220,7 @@ high_temps |>
   )) |>
   with_insight(
     "<b>November, not midsummer, is the hottest month.</b> It peaks at ", hottest$Temperature,
-    "°C in ", hottest$Districts, ", just before the main rains bring relief."
+    "°C in ", hottest$Districts, ", while June and July are the coolest."
   )
 ```
 
