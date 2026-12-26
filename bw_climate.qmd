@@ -3,6 +3,7 @@ title: "Botswana Climate Metrics Dashboard"
 format: 
   dashboard:
     orientation: columns
+    css: styles.css
     nav-buttons: [github]
     github: https://github.com/BoineeloMoyo/Quarto_Dashboard/
 ---
