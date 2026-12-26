@@ -107,6 +107,34 @@ with_insight <- function(chart, ...) {
   )
 }
 
+# Card body for the Data page: description, download button and a scrollable
+# table of every row, exactly as stored in the file.
+data_card <- function(file, about) {
+  path <- file.path("data", file)
+  d <- read_csv(path, col_types = cols(.default = "c"), show_col_types = FALSE)
+  cells <- do.call(paste0, lapply(d, function(x) paste0("<td>", htmlEscape(coalesce(x, "")), "</td>")))
+  table_html <- paste0(
+    "<table><thead><tr>", paste0("<th>", htmlEscape(names(d)), "</th>", collapse = ""),
+    "</tr></thead><tbody>", paste0("<tr>", cells, "</tr>", collapse = ""), "</tbody></table>"
+  )
+  bindFillRole(
+    div(
+      class = "data-card",
+      p(class = "about", about),
+      div(
+        class = "data-bar",
+        span(class = "meta", sprintf("%s rows × %d columns · %.0f KB",
+                                     format(nrow(d), big.mark = ","), ncol(d), ceiling(file.size(path) / 1024))),
+        a(class = "btn btn-primary btn-sm", href = path, download = file,
+          tags$i(class = "bi bi-download"), " Download CSV")
+      ),
+      div(class = "data-table", tabindex = "0", role = "region", `aria-label` = paste(file, "preview"),
+          HTML(table_html))
+    ),
+    item = TRUE, container = TRUE
+  )
+}
+
 # Horizontal bars with the value at the tip. `label` and `value` are vectors,
 # listed top to bottom; `track` draws the full scale behind each bar.
 bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
@@ -374,4 +402,35 @@ bar_chart(
   with_insight(
     "<b>Floods make up over half of hazard occurrences</b>, more than twice the share of droughts."
   )
+```
+
+# Data
+
+## Row {height=420px}
+
+```{r data_temps}
+#| title: Maximum temperature by district
+data_card("high_temps.csv", "Average monthly maximum temperature (°C) for 15 districts.")
+```
+
+```{r data_rain}
+#| title: Rainfall
+data_card("bw_rainfall.csv", "Rainfall in mm for every 5-day period, 2003 to 2023.")
+```
+
+```{r data_lst}
+#| title: Land surface temperature
+data_card("temperature_series.csv", "Daytime land surface temperature (°C) every 8 days, November 2004 to October 2020.")
+```
+
+## Row {height=420px}
+
+```{r data_ghg}
+#| title: Greenhouse gas emissions
+data_card("bw_ghg.csv", "Yearly emissions by gas in tonnes of CO₂ equivalent, 2000 to 2021, excluding land use.")
+```
+
+```{r data_humidity}
+#| title: Absolute humidity
+data_card("humidity_BW.csv", "Average absolute humidity (g/m³) for each month.")
 ```
