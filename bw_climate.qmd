@@ -310,6 +310,23 @@ list(value = "...")
 
 ### Column {width=50%}
 
+```{r heatmap}
+#| title: Average daytime high by district (°C)
+data.frame(Month = month.abb[1:2], District = district_names[1:2], Temperature = c(20, 37)) |>
+  e_charts(Month, elementId = "c-heat") |>
+  e_heatmap(District, Temperature, name = "Daytime high",
+            itemStyle = list(borderColor = "#fff", borderWidth = 1)) |>
+  e_visual_map(Temperature, calculable = FALSE, orient = "vertical", right = 0, top = "middle",
+               itemWidth = 10, itemHeight = 110, inRange = list(color = pal$heat_ramp),
+               textStyle = list(color = pal$ink_soft, fontSize = 11)) |>
+  style_chart(trigger = "item", right = 56, formatter = htmlwidgets::JS(
+    "function(p){return p.value[1] + ', ' + p.value[0] + '<br><b>' + p.value[2] + '°C</b>';}"
+  )) |>
+  live_insight("i-heat")
+```
+
+### Column {.tabset width=50%}
+
 ```{r temp_trend}
 #| title: Daytime high by month (°C)
 blank("c-temp") |>
@@ -322,8 +339,6 @@ blank("c-temp") |>
   live_insight("i-temp")
 ```
 
-### Column {.tabset width=50%}
-
 ```{r temp_anomaly}
 #| title: Compared with normal (°C)
 blank("c-anom") |>
@@ -331,21 +346,6 @@ blank("c-anom") |>
   style_chart(unit = "°C") |>
   e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11), axisLine = list(onZero = FALSE, show = FALSE)) |>
   live_insight("i-anom")
-```
-
-```{r heatmap}
-#| title: By district (°C)
-data.frame(Month = month.abb[1:2], District = district_names[1:2], Temperature = c(20, 37)) |>
-  e_charts(Month, elementId = "c-heat") |>
-  e_heatmap(District, Temperature, name = "Daytime high",
-            itemStyle = list(borderColor = "#fff", borderWidth = 1)) |>
-  e_visual_map(Temperature, calculable = FALSE, orient = "vertical", right = 0, top = "middle",
-               itemWidth = 10, itemHeight = 110, inRange = list(color = pal$heat_ramp),
-               textStyle = list(color = pal$ink_soft, fontSize = 11)) |>
-  style_chart(trigger = "item", right = 56, formatter = htmlwidgets::JS(
-    "function(p){return p.value[1] + ', ' + p.value[0] + '<br><b>' + p.value[2] + '°C</b>';}"
-  )) |>
-  live_insight("i-heat")
 ```
 
 # Rainfall & Humidity
