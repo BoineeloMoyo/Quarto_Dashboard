@@ -32,7 +32,7 @@ This dashboard displays the following:
 
 | **Dashboard Overview:**|
 |------------|
-| This interactive dashboard offers a comprehensive visualization of Botswana's climate metrics, providing key insights into the country's climate status. It highlights essential factors such as temperature trends, greenhouse gas emissions (GHG), rainfall patterns, humidity, and natural hazards occurence likelihood, enabling users to better understand the broader climate trends affecting Botswana. By providing these visualizations, the dashboard serves as a tool for climate-related decision-making, research, and public awareness, offering valuable insights into Botswana’s current climate situation. 
+| This interactive dashboard offers a comprehensive visualization of Botswana's climate metrics, providing key insights into the country's climate status. It highlights essential factors such as temperature trends, greenhouse gas emissions (GHG), rainfall patterns, humidity, and natural hazards occurrence likelihood, enabling users to better understand the broader climate trends affecting Botswana. By providing these visualizations, the dashboard serves as a tool for climate-related decision-making, research, and public awareness, offering valuable insights into Botswana’s current climate situation. 
 
 | **Data Sources:**  
 * [World Bank's Climate Knowledge Portal](https://climateknowledgeportal.worldbank.org/country/botswana/vulnerability)  
@@ -40,7 +40,6 @@ This dashboard displays the following:
 * [Statistics Botswana](https://www.statsbots.org.bw/sites/default/files/publications/Botswana%20Environment%20Natural%20Disaster%20Digest_2017.pdf) 
 * [World Data](https://www.worlddata.info/africa/botswana/climate.php) 
 * [IMF](https://climatedata.imf.org/pages/country-data)
-*
 
 | **Date:**    `r Sys.Date()`   
 | **Author:**  [**Boineelo Moyo**](https://boineelomoyo.github.io/Portfolio/)   
@@ -51,7 +50,7 @@ This dashboard displays the following:
 More information about how we are worsening our climate change challenges and impacting electricity and vegetation can be found on [this publication](https://link.springer.com/article/10.1007/s41976-024-00171-7).
 :::
 
-# Local Climate Metrics {orientation="columns"}
+# Climate {orientation="columns"}
 ## Column {width="70%"}
 ### Row {height=30%}
 
@@ -88,28 +87,41 @@ e_charts() |>
 
 ::: {.valuebox icon="thermometer-half" color="light"}
 ```{r avr_temp}
+# Mean of the monthly maximums across all districts and months
+avg_daytime_high <- read_csv("./data/high_temps.csv", show_col_types = FALSE) |>
+  select(-Districts) |>
+  as.matrix() |>
+  mean() |>
+  round(1)
 htmltools::HTML(paste0(
   "<div style='text-align: center;'>",
-  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>Average Temperature</p>",
-  "<p style='font-size:34px; color:#0a4541; font-weight:bold; font-family: Helvetica;''>", 24.5, "°C", "</p>",
+  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>Average Daytime High</p>",
+  "<p style='font-size:34px; color:#0a4541; font-weight:bold; font-family: Helvetica;''>", avg_daytime_high, "°C", "</p>",
   "</div>"
 ))
 ```
 :::
 
-::: {.valuebox icon="graph-up" color="light"}
-```{r annual_inc}
+::: {.valuebox icon="cloud-rain" color="light"}
+```{r annual_rain}
+# Mean of the yearly totals, 2003-2023
+avg_annual_rain <- read_csv("./data/bw_rainfall.csv", show_col_types = FALSE) |>
+  group_by(year) |>
+  summarise(total = sum(precipitation)) |>
+  pull(total) |>
+  mean() |>
+  round()
 htmltools::HTML(paste0(
   "<div style='text-align: center;'>",
-  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>Temperature Increase / annum</p>",
-  "<p style='font-size:34px; color:#0a4541; font-weight:bold; font-family: Helvetica;''>", "+", 2.1, "°C", "</p>",
+  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>Average Annual Rainfall</p>",
+  "<p style='font-size:34px; color:#0a4541; font-weight:bold; font-family: Helvetica;''>", avg_annual_rain, " mm", "</p>",
   "</div>"
 ))
 ```
 :::
 
 ```{r hazards}
-#| title: Natural Hazard Occurance rate
+#| title: Natural Hazard Occurrence
 
 # Create data
 hazards <- data.frame(
@@ -158,7 +170,7 @@ p <- ggplot(temp_long, aes(x = Month, y = Districts, fill = Temperature, text =
   plot.title = element_text(hjust = 0.5, face = "bold", family = "Helvetica", size = 14),
   axis.title = element_text(family = "Helvetica", face = "bold", size = 10),
   axis.text = element_text(family = "Helvetica", size = 10)) +
-  labs(title = "Average Monthly Maximumn Temperatures (°C) of Botswana Districts",
+  labs(title = "Average Monthly Maximum Temperatures (°C) of Botswana Districts",
        x = "Month",
        y = "District",
        fill = "Temperature (°C)")
@@ -167,7 +179,7 @@ ggplotly(p, tooltip = "text")
 ```
 
 ```{r rainfall}
-#| title: Average Rainfall Patterns
+#| title: Rainfall every 5 days, 2003–2023
 
 # Load rainfall data
 df <- read_csv("./data/bw_rainfall.csv")
@@ -181,7 +193,7 @@ p <- ggplot(df, aes(x = date, y = precipitation, group = year)) +
   geom_line(alpha = 0.7, aes(text = paste0("Date: ", date, "<br>Rain: ", precipitation, " mm"))) +
   theme_minimal() +
   labs(
-    title = "Average Rainfall Patterns in Botswana (2003 - 2023)",
+    title = "Rainfall in Botswana (2003 - 2023)",
     x = "Year", y = "Precipitation (mm)"
   ) +
   theme(
@@ -218,13 +230,13 @@ max_measurement <- max(data$Measurement)
 
 # Create ggplot
 p <- ggplot(data, aes(x = Month, y = Measurement, fill = Fill_Color, text = 
-paste("Month: ", Month, "<br>Humudity: ", Measurement, "g/m³"))) +
+paste("Month: ", Month, "<br>Humidity: ", Measurement, "g/m³"))) +
   geom_col(aes(y = max_measurement), fill = "gray90", width = 0.8) + 
   geom_col(aes(fill = Fill_Color), width = 0.6) +
   scale_fill_identity() +  
   theme_classic() +
   labs(
-    title = "Botswana Absolute Annual Humidity",
+    title = "Botswana Absolute Humidity by Month",
     x = "Month",
     y = "Humidity in g/m³"
   ) +
@@ -243,17 +255,17 @@ ggplotly(p, tooltip = "text")
 
 ### Row {height=50%}
 ```{r co2_emissions}
-#| title: GHG Emissions in metric tonnes of CO2
+#| title: GHG Emissions by Sector, 2021 (Mt CO₂e)
 
 # Define data
 sectors <- c("Land use", "Agriculture", "Energy", "Waste", "Industrial Processes")
-amounts <- c(41.1, 14.2, 6.5, 0.2694, 0.2247)  # in millions∏
+amounts <- c(41.1, 14.2, 6.5, 0.2694, 0.2247)  # million tonnes CO2e, 2021
 colors <- c("#1e3435", "#2d5e5b", "#418186", "#77aeb2", "#abcbcf")
 
 # Calculate percentages
 total <- sum(amounts)
 percentages <- (amounts / total) * 100
-labels <- paste0(sectors, "<br>", amounts, "m (", sprintf("%.1f%%", percentages), ")")
+labels <- paste0(sectors, "<br>", amounts, " Mt (", sprintf("%.1f%%", percentages), ")")
 
 # Create interactive Plotly Donut Chart
 donut_plotly <- plot_ly(
@@ -268,7 +280,7 @@ donut_plotly <- plot_ly(
 ) |>
   layout(
     title = list(
-      text = "Greenhouse Gas Emissions CO<sub>2</sub> by Sector in Botswana", 
+      text = "Greenhouse Gas Emissions by Sector in Botswana", 
       x = 0.5,
       font = list(size = 14, color = "#1e3435") 
     ),
@@ -276,7 +288,7 @@ donut_plotly <- plot_ly(
     annotations = list(
       list(
         x = 0.5, y = 0.5,  
-        text = "CO<sub>2</sub>", 
+        text = "CO<sub>2</sub>e", 
         showarrow = FALSE,
         font = list(family = "Helvetica", face = "bold", size = 14, hjust = 0.5, color = "#1e3435")  
       )
@@ -287,16 +299,16 @@ donut_plotly <- plot_ly(
 donut_plotly
 ```
 
-# Global Climate Metrics {orientation="columns"}
+# Risk & Emissions {orientation="columns"}
 ## Column {width="20%"}
 ### Row {height=30%}
 ```{r climate_vul}
-#| title: Climate vulnerability (/5)
+#| title: Climate vulnerability (/10)
 #| 
 # Data
 vulnerability_data <- data.frame(
   name = c("Score", "Remaining"),
-  value = c(3.6, 1.4)
+  value = c(3.6, 6.4)
 )
 
 # Pie Chart
@@ -339,10 +351,9 @@ vulnerability_data |>
 ### Row {height=30%}
 ::: {.valuebox icon="emoji-surprise" color="light"}
 ```{r global_emms}
-#| title: Global Emissions in %
 htmltools::HTML(paste0(
   "<div style='text-align: center;'>",
-  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>Global GHG emissions in 2021</p>",
+  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>Share of global GHG emissions, 2021</p>",
   "<p style='font-size:34px; color:#0a4541; font-weight:bold; font-family: Helvetica;''>0.05%</p>",
   "</div>"
 ))
@@ -351,11 +362,11 @@ htmltools::HTML(paste0(
 
 ### Row {height=40%}
 ```{r hazard_exposure}
-#| title: Climate-driven Hazard and Exposure (/5)
+#| title: Climate-driven Hazard and Exposure (/10)
 # Data
 vulnerability_data <- data.frame(
   name = c("Score", "Remaining"),
-  value = c(3.8, 1.2)
+  value = c(3.8, 6.2)
 )
 
 # Pie Chart
@@ -398,7 +409,7 @@ vulnerability_data |>
 ## Column 
 ### Row {height=50%}
 ```{r line}
-#| title: Temperature trends
+#| title: Daytime Land Surface Temperature, 2004–2020
 temperature <- read_csv("./data/temperature_series.csv")
 
 # Plot LST_Day as interactive area chart
@@ -409,7 +420,7 @@ temperature |>
   e_tooltip(trigger = "axis") |>
   e_title(
     text = "Temperature Trends in Botswana",
-    subtext = "Daytime Land Surface Temperature (2000–2021)",
+    subtext = "Daytime Land Surface Temperature (Nov 2004 – Oct 2020)",
     left = "center"
   ) |>
   e_legend(top = "10%") |>
@@ -452,7 +463,7 @@ ghg |>
   e_tooltip(trigger = "axis") |>
   e_title(
     text = "Greenhouse Gas Emissions in Botswana (2000 - 2021)",
-    subtext = "in in Million Metric Tonnes excluding Land-Use Change and Forestry (LUCF)",
+    subtext = "in Million Metric Tonnes excluding Land-Use Change and Forestry (LUCF)",
     left = "center"
   ) |>
   e_legend(
@@ -486,11 +497,11 @@ ghg |>
 ## Column {width=20%}
 ### Row {height=30%}
 ```{r risk_indicator}
-#| title: Climate Driven Risk Indicator (/5)
+#| title: Climate Driven Risk Indicator (/10)
 # Data
 vulnerability_data <- data.frame(
   name = c("Score", "Remaining"),
-  value = c(4, 1)
+  value = c(4, 6)
 )
 
 # Pie Chart
@@ -534,7 +545,7 @@ vulnerability_data |>
 ```{r cagr}
 htmltools::HTML(paste0(
   "<div style='text-align: center;'>",
-  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>CO2 Compund Annual Growth Rate (CAGR)</p>",
+  "<p style='font-size:28px; color:#418186; font-weight:bold; font-family: Helvetica;''>GHG emissions growth per year, 1990–2021</p>",
   "<p style='font-size:34px; color:#0a4541; font-weight:bold; font-family: Helvetica;''>1.5%</p>",
   "</div>"
 ))
@@ -543,11 +554,11 @@ htmltools::HTML(paste0(
 
 ### Row {height=40%}
 ```{r coping_capa}
-#| title: Lack of Coping Capacity (/5)
+#| title: Lack of Coping Capacity (/10)
 # Data
 vulnerability_data <- data.frame(
   name = c("Score", "Remaining"),
-  value = c(4.6, 0.4)
+  value = c(4.6, 5.4)
 )
 
 # Pie Chart
