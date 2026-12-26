@@ -61,13 +61,15 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
 // Insights and waffle. Nested under .with-insight so these rules outrank the
 // fill layout Quarto adds to every div inside a card.
 .quarto-dashboard-content .with-insight {
-  gap: 0.6rem;
+  gap: 0.6rem; width: 100%; min-width: 0; overflow: hidden;
 
   .insight {
     display: flex; flex-direction: row; gap: 0.55rem; flex: 0 0 auto;
     padding: 0.5rem 0.75rem;
     background: #e9f4f1; border-left: 3px solid $teal; border-radius: 0 6px 6px 0;
     font-size: 0.85rem; line-height: 1.4; color: $ink;
+    max-width: 100%; white-space: normal;
+    > span { flex: 1 1 0; min-width: 0; }
     .bi { color: $teal; }
   }
 
@@ -119,12 +121,15 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
     align-items: center; justify-content: space-between; gap: 0.5rem;
   }
   .meta { font-size: 0.8rem; color: $ink-soft; }
-  .btn { border-radius: 6px; font-weight: 600; }
+  .btn {
+    border-radius: 6px; border-color: #0b6358; background: #0b6358; color: #fff; font-weight: 600;
+    &:hover, &:focus-visible { background: $teal-dark; border-color: $teal-dark; }
+  }
   .data-table {
     display: block; flex: 1 1 0; min-height: 0; overflow: auto;
     border: 1px solid $line; border-radius: 6px;
   }
-  table { width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+  table { width: 100%; margin: 0; font-size: 0.8rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
   th, td { padding: 0.3rem 0.65rem; white-space: nowrap; text-align: left; }
   th { position: sticky; top: 0; background: #e9f4f1; color: $ink; font-weight: 600; }
   tbody tr:nth-child(even) { background: #f7faf9; }
@@ -158,5 +163,11 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .quarto-dashboard-content .card:not(.bslib-value-box) {
     height: 380px !important;
     min-height: 0 !important;
+  }
+  .quarto-dashboard-content .card:has(.waffle) { height: auto !important; }
+  .quarto-dashboard-content .with-insight {
+    .waffle-wrap { flex-direction: column; gap: 1rem; padding-bottom: 0.5rem; }
+    .waffle { flex: 0 0 auto; width: 100%; max-width: 270px; }
+    .waffle-key { grid-template-columns: 1fr 1fr; width: 100%; }
   }
 }
