@@ -253,3 +253,59 @@ mtcars |>
   e_tooltip(trigger = "item") |>
   e_theme("vintage")
 
+
+install.packages("data.tree", repos = "https://cloud.r-project.org/")
+
+library(echarts4r)
+df <- data.frame(
+  parents = c("", "earth", "earth", "mars", "mars", "land", "land", "ocean", "ocean", "fish", "fish", "Everything", "Everything", "Everything"),
+  labels = c("Everything", "land", "ocean", "valley", "crater", "forest", "river", "kelp", "fish", "shark", "tuna", "venus", "earth", "mars"),
+  value = c(0, 30, 40, 10, 10, 20, 10, 20, 20, 8, 12, 10, 70, 20)
+)
+
+# Create tree object
+universe <- data.tree::FromDataFrameNetwork(df)
+
+# Custom teal colors
+teals <- c("#1e3435", "#2d5e5b", "#418186", "#77aeb2", "#abcbcf")
+
+vectors <- expand.grid(x = -3:3, y = -3:3)
+
+vectors$sx <- vectors$y
+vectors$sy <- mu * (1 - vectors$x^2) * vectors$y - vectors$x
+vectors$color <- log10(runif(nrow(vectors), 1, 10))
+
+vectors |> 
+  e_charts(x) |> 
+  e_flow_gl(y, sx, sy, color) |> 
+  e_visual_map(
+    min = 0, max = 1, # log 10
+    dimension = 4, # x = 0, y = 1, sx = 3, sy = 4
+    show = FALSE, # hide
+    inRange = list(
+      color = c('#313695', '#4575b4', '#74add1', '#abd9e9', '#e0f3f8',
+                '#ffffbf', '#fee090', '#1e3435', '#f46d43', '#32d9ad', '#1e3435')
+    )#318395#1e5d#347caf53#0e5464#1e7588
+  ) |> 
+  e_x_axis(
+    splitLine = list(show = FALSE)
+  ) |> 
+  e_y_axis(
+    splitLine = list(show = FALSE)
+  ) |>
+  e_title(
+    "Wind or Ocean Cuurent Flow GL",
+    left = "center",
+    textStyle = list(fontWeight = "bold", fontSize = 20, color = "#182b33")
+  ) |>
+  e_tooltip(
+    trigger = "item",
+    formatter = htmltools::HTML("<b>{b}</b><br>sx: {c[0]}<br>sy: {c[1]}")
+  ) |>
+  e_legend(
+    show = TRUE,
+    orient = "vertical",
+    left = "left",
+    top = "top",
+    textStyle = list(color = "#182b33")
+  )

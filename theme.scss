@@ -1,0 +1,90 @@
+/*-- scss:defaults --*/
+
+// Core palette. Chart colours live in the `pal` list in bw_climate.qmd.
+$teal-dark: #0b3b3a;
+$teal:      #008975;
+$ink:       #17302f;
+$ink-soft:  #5a6e6d;
+$line:      #dfe7e5;
+$page:      #f3f6f5;
+
+$primary: $teal;
+$body-bg: $page;
+$body-color: $ink;
+$link-color: #006e65;
+$navbar-bg: $teal-dark;
+$navbar-fg: #ffffff;
+$card-border-color: $line;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+/*-- scss:rules --*/
+
+.navbar { border-bottom: 3px solid $teal; }
+.navbar .navbar-title, .navbar-brand { font-weight: 600; letter-spacing: -0.01em; }
+
+.navbar .nav-link.active { color: #fff !important; font-weight: 600; }
+
+.quarto-dashboard-content, .bslib-sidebar-layout > .main { background: $page; }
+
+// Cards
+.quarto-dashboard-content .card {
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(11, 59, 58, 0.05);
+}
+.quarto-dashboard-content .card-header {
+  background: transparent;
+  border-bottom: 0;
+  padding: 0.75rem 1rem 0.1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+// Keep hover tooltips from adding scrollbars inside a card
+.quarto-dashboard-content .card-body:has(.html-widget) { overflow: hidden !important; }
+
+// Number cards
+.quarto-dashboard-content .card.bslib-value-box {
+  background-color: #fff !important;
+  background-image: none !important;
+  color: $ink !important;
+
+  > * { background: transparent !important; }
+  .value-box-title { font-size: 0.875rem; font-weight: 500; color: $ink-soft; }
+  .value-box-value { font-size: 1.9rem; font-weight: 650; letter-spacing: -0.02em; }
+  .value-box-showcase { color: $teal; }
+  .value-box-showcase .bi { font-size: 2.1rem; }
+}
+
+// Sidebar
+.bslib-sidebar-layout > .sidebar {
+  background: #fff !important;
+  border-right: 1px solid $line;
+  font-size: 0.875rem;
+  color: $ink-soft;
+
+  strong { color: $ink; }
+  ul { padding-left: 1.1rem; }
+  .callout { border-color: $line; border-left-color: $teal; }
+  .callout-header { background: #e6f1ef !important; }
+  .callout-icon::before { filter: grayscale(1); }
+}
+
+// Phones: stacked cards take the height they need instead of equal shares
+@media (max-width: 576px) {
+  .quarto-dashboard-content .bslib-grid {
+    grid-template-rows: none !important;
+    grid-auto-rows: auto !important;
+    height: auto !important;
+  }
+  .quarto-dashboard-content .card.bslib-value-box {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .quarto-dashboard-content .card:not(.bslib-value-box) {
+    height: 380px !important;
+    min-height: 0 !important;
+  }
+}
