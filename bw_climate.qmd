@@ -195,6 +195,13 @@ source_row <- function(icon, name, what, url) {
 }
 div(
   class = "side",
+  div(class = "author",
+      span(class = "avatar", "BM"),
+      span(tags$small("Designed by:"), tags$b("Boineelo Moyo"))),
+  div(class = "author-links",
+      a(class = "portfolio", href = "https://boineelomoyo.github.io/Portfolio/", target = "_blank", rel = "noopener",
+        "See my portfolio ", tags$i(class = "bi bi-arrow-up-right")),
+      a(href = "https://boineelomoyo.github.io/Portfolio/#contact", target = "_blank", rel = "noopener", "Contact me")),
   tags$p(class = "lead-line", "How Botswana's climate is changing, and what the country emits."),
   div(class = "fresh",
       tags$i(class = "bi bi-arrow-repeat"),
@@ -218,9 +225,6 @@ div(
   source_row("cloud-haze2", "Our World in Data", "Emissions by gas and sector", "https://ourworldindata.org/profile/co2/botswana"),
   source_row("shield-exclamation", "IMF", "INFORM climate risk scores", "https://climatedata.imf.org/pages/country-data"),
   source_row("exclamation-triangle", "Statistics Botswana", "Natural hazards, 2017 digest", "https://www.statsbots.org.bw/sites/default/files/publications/Botswana%20Environment%20Natural%20Disaster%20Digest_2017.pdf"),
-  div(class = "author",
-      span(class = "avatar", "BM"),
-      span(tags$small("Created by"), a(href = "https://boineelomoyo.github.io/Portfolio/", target = "_blank", rel = "noopener", "Boineelo Moyo"))),
   a(class = "paper", href = "https://link.springer.com/article/10.1007/s41976-024-00171-7", target = "_blank", rel = "noopener",
     tags$i(class = "bi bi-journal-text"), " Related research on climate, electricity and vegetation")
 )
