@@ -3,6 +3,7 @@ title: "Botswana Climate Metrics Dashboard"
 format: 
   dashboard:
     orientation: rows
+    scrolling: true
     theme: [default, theme.scss]
     nav-buttons: [github]
     github: https://github.com/BoineeloMoyo/Quarto_Dashboard/
@@ -96,6 +97,16 @@ waffle_chart <- function(label, value, icon, color, unit) {
   )
 }
 
+# Put a highlighted one-line takeaway above a chart. Wrap the key fact in <b>.
+with_insight <- function(chart, ...) {
+  bindFillRole(
+    div(class = "with-insight",
+        div(class = "insight", tags$i(class = "bi bi-lightbulb"), span(HTML(paste0(...)))),
+        chart),
+    item = TRUE, container = TRUE
+  )
+}
+
 # Horizontal bars with the value at the tip. `label` and `value` are vectors,
 # listed top to bottom; `track` draws the full scale behind each bar.
 bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
@@ -145,7 +156,7 @@ More information about how we are worsening our climate change challenges and im
 
 # Climate
 
-## Row {height=18%}
+## Row {height=130px}
 
 ```{r sunshine}
 #| content: valuebox
@@ -182,10 +193,14 @@ avg_annual_rain <- rainfall |>
 list(value = paste(avg_annual_rain, "mm"))
 ```
 
-## Row {height=43%}
+## Row {height=430px}
 
 ```{r heatmap}
 #| title: Average monthly maximum temperature by district (°C)
+hottest <- high_temps |>
+  pivot_longer(-Districts, names_to = "Month", values_to = "Temperature") |>
+  slice_max(Temperature, n = 1, with_ties = FALSE)
+
 # Districts run from coolest (bottom) to hottest (top)
 high_temps |>
   mutate(avg = rowMeans(across(-Districts))) |>
@@ -202,47 +217,76 @@ high_temps |>
   style_chart(trigger = "item", right = 56) |>
   e_tooltip(formatter = htmlwidgets::JS(
     "function(p){return p.value[1] + ', ' + p.value[0] + '<br><b>' + p.value[2] + '°C</b>';}"
-  ))
+  )) |>
+  with_insight(
+    "<b>November, not midsummer, is the hottest month.</b> It peaks at ", hottest$Temperature,
+    "°C in ", hottest$Districts, ", just before the main rains bring relief."
+  )
 ```
 
 ```{r line}
 #| title: Daytime land surface temperature, 2004–2020 (°C)
-read_csv("./data/temperature_series.csv", show_col_types = FALSE) |>
-  mutate(Date = as.Date(Year, format = "%b %d, %Y")) |>
+lst <- read_csv("./data/temperature_series.csv", show_col_types = FALSE) |>
+  mutate(Date = as.Date(Year, format = "%b %d, %Y"))
+lst_peak <- slice_max(lst, LST_Day, n = 1, with_ties = FALSE)
+
+lst |>
   e_charts(Date) |>
   e_line(LST_Day, name = "Daytime LST", symbol = "none", lineStyle = list(width = 1.5)) |>
   e_color(pal$heat) |>
   style_chart() |>
-  e_y_axis(min = 10)
+  e_y_axis(min = 10) |>
+  with_insight(
+    "<b>The ground reached ", round(lst_peak$LST_Day, 1), "°C in ", format(lst_peak$Date, "%B %Y"),
+    ".</b> This is how hot the surface gets, so it runs higher than air temperature."
+  )
 ```
 
-## Row {height=39%}
+## Row {height=370px}
 
 ```{r rainfall}
 #| title: Rainfall every 5 days, 2003–2023 (mm)
+yearly_rain <- rainfall |> group_by(year) |> summarise(total = sum(precipitation))
+wettest <- slice_max(yearly_rain, total, n = 1)
+driest <- slice_min(yearly_rain, total, n = 1)
+wet_share <- sum(rainfall$precipitation[substr(rainfall$month, 1, 3) %in% c("Nov", "Dec", "Jan", "Feb", "Mar")]) /
+  sum(rainfall$precipitation)
+
 rainfall |>
   mutate(Date = as.Date(paste(year, month), format = "%Y %b-%d")) |>
   e_charts(Date) |>
   e_line(precipitation, name = "Rainfall", symbol = "none", lineStyle = list(width = 1),
          areaStyle = list(opacity = 0.15)) |>
   e_color(pal$teal) |>
-  style_chart()
+  style_chart() |>
+  with_insight(
+    "<b>", round(100 * wet_share), "% of rain falls from November to March.</b> Totals swing widely, from ",
+    round(driest$total), " mm in ", driest$year, " to ", round(wettest$total), " mm in ", wettest$year, "."
+  )
 ```
 
 ```{r humidity}
 #| title: Absolute humidity by month (g/m³)
-read_csv("./data/humidity_BW.csv", show_col_types = FALSE) |>
+humidity <- read_csv("./data/humidity_BW.csv", show_col_types = FALSE)
+humid <- slice_max(humidity, Measurement, n = 1)
+dry <- slice_min(humidity, Measurement, n = 1)
+
+humidity |>
   arrange(match(Month, month_order)) |>
   e_charts(Month) |>
   e_bar(Measurement, name = "Humidity", barMaxWidth = 24,
         itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
   e_color(pal$teal) |>
-  style_chart()
+  style_chart() |>
+  with_insight(
+    "<b>", month.name[match(humid$Month, month_order)], " air holds ", round(humid$Measurement / dry$Measurement, 1),
+    " times the moisture of ", month.name[match(dry$Month, month_order)], "</b>, tracking the rainy season."
+  )
 ```
 
 # Risk & Emissions
 
-## Row {height=18%}
+## Row {height=130px}
 
 ```{r risk_indicator}
 #| content: valuebox
@@ -268,13 +312,18 @@ list(value = "0.05%")
 list(value = "1.5%")
 ```
 
-## Row {height=45%}
+## Row {height=430px}
 
 ```{r ghg_trends}
 #| title: GHG emissions by gas, 2000–2021 (Mt CO₂e, excluding land use)
+ghg <- read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
+  mutate(across(-Year, ~ round(.x / 1e6, 2)), total = CO2 + N20 + CH4 + FGas)
+ghg_peak <- slice_max(ghg, total, n = 1)
+co2_change <- 100 * (last(ghg$CO2) / first(ghg$CO2) - 1)
+
 # A stacked area keeps the y axis meaningful: its height is total emissions
-read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
-  mutate(across(-Year, ~ round(.x / 1e6, 2)), Year = as.character(Year)) |>
+ghg |>
+  mutate(Year = as.character(Year)) |>
   e_charts(Year, boundaryGap = FALSE) |>
   e_area(CO2, name = "CO₂", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
   e_area(N20, name = "N₂O", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
@@ -282,7 +331,11 @@ read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
   e_area(FGas, name = "F-gases", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
   e_color(pal$gases) |>
   style_chart(legend = TRUE) |>
-  e_x_axis(boundaryGap = FALSE)
+  e_x_axis(boundaryGap = FALSE) |>
+  with_insight(
+    "<b>CO₂ is up ", round(co2_change), "% since 2000.</b> The sharp peaks, like ", ghg_peak$Year,
+    ", come from methane and nitrous oxide instead."
+  )
 ```
 
 ```{r co2_emissions}
@@ -293,17 +346,23 @@ waffle_chart(
   icon  = c("tree-fill", "flower1", "lightning-charge-fill", "recycle"),
   color = c("#0b3b3a", "#12756a", "#3fa392", "#7dbfb1"),
   unit  = "Mt CO₂e"
-)
+) |>
+  with_insight(
+    "<b>Two of every three tonnes come from land use.</b> Each tile is 1% of the total."
+  )
 ```
 
-## Row {height=37%}
+## Row {height=320px}
 
 ```{r risk_scores}
 #| title: INFORM risk components (out of 10)
 bar_chart(
   c("Lack of coping capacity", "Hazard & exposure", "Vulnerability"),
   c(4.6, 3.8, 3.6), "Score", max = 10, track = TRUE
-)
+) |>
+  with_insight(
+    "<b>Coping capacity is the weakest point</b>, scoring worse than exposure to hazards. Higher means more risk."
+  )
 ```
 
 ```{r hazards}
@@ -311,5 +370,8 @@ bar_chart(
 bar_chart(
   c("Flood", "Drought", "Epidemic", "Storm"),
   c(55.6, 22.2, 16.7, 5.6), "Share"
-)
+) |>
+  with_insight(
+    "<b>Floods make up over half of hazard occurrences</b>, more than twice the share of droughts."
+  )
 ```

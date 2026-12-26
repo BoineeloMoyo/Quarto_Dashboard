@@ -58,6 +58,16 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .value-box-showcase .bi { font-size: 2.1rem; }
 }
 
+// Highlighted takeaway above each chart
+.with-insight { gap: 0.6rem; }
+.insight {
+  display: flex; gap: 0.55rem; flex: 0 0 auto;
+  padding: 0.5rem 0.75rem;
+  background: #e9f4f1; border-left: 3px solid $teal; border-radius: 0 6px 6px 0;
+  font-size: 0.85rem; line-height: 1.4; color: $ink;
+  .bi { color: $teal; }
+}
+
 // Waffle chart
 .waffle-wrap {
   display: flex; align-items: center; justify-content: center; gap: 1.5rem;
