@@ -1,0 +1,7 @@
+.github
+.quarto
+scripts
+*.R
+*.qmd
+*.scss
+data/dash.png
