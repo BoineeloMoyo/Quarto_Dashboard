@@ -112,7 +112,7 @@ list(value = paste(avg_annual_rain, "mm"))
 #| title: Natural Hazard Occurrence (%)
 data.frame(
   Hazard = c("Storm", "Epidemic", "Drought", "Flood"),
-  Percentage = c(5.56, 16.67, 22.22, 55.56)
+  Percentage = c(5.6, 16.7, 22.2, 55.6)
 ) |>
   e_charts(Hazard) |>
   e_bar(Percentage, name = "Share", label = list(show = TRUE, position = "right")) |>
@@ -120,7 +120,7 @@ data.frame(
   e_color("#2d5e5b") |>
   e_x_axis(show = FALSE, max = 75) |>
   e_y_axis(axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
-  e_grid(top = 5, bottom = 5, left = 5, right = 5, containLabel = TRUE) |>
+  e_grid(top = 5, bottom = 5, left = 5, right = 35, containLabel = TRUE) |>
   e_tooltip() |>
   e_legend(show = FALSE)
 ```
