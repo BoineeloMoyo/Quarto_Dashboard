@@ -234,3 +234,17 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
 @media (max-height: 740px) and (min-width: 577px) {
   .quarto-dashboard-content .with-insight:has(#i-cal, #i-hum) .insight { display: none; }
 }
+
+// Chart tabs: names stay on one line; on phones the tabs share the width equally
+.quarto-dashboard-content .card.tabset .nav-tabs {
+  flex-wrap: nowrap;
+  .nav-link { padding: 0.45rem 0.8rem; font-size: 0.9rem; white-space: nowrap; }
+}
+@media (max-width: 576px) {
+  .quarto-dashboard-content .card.tabset {
+    .card-header { padding-inline: 0.5rem; }
+    .nav-tabs { width: 100%; }
+    .nav-item { flex: 1 1 0; min-width: 0; }
+    .nav-tabs .nav-link { width: 100%; padding: 0.4rem; font-size: 0.8rem; line-height: 1.25; text-align: center; white-space: normal; }
+  }
+}
