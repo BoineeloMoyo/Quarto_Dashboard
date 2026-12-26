@@ -1,0 +1,165 @@
+<script>
+// Climate page: recalculates every number, chart and insight when a filter changes.
+// Data is embedded by bw_climate.qmd; chart styling also comes from there.
+window.addEventListener("load", function () {
+  const D = JSON.parse(document.getElementById("climate-data").textContent);
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const HOT = "#c4532d", COOL = "#3f6fc4", TEAL = "#008975", DRY = "#c9761a";
+  const $id = (id) => document.getElementById(id);
+  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const sum = (a) => a.reduce((s, x) => s + x, 0);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const signed = (x, unit) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x) + unit;
+  const chart = (id) => (typeof get_e_charts === "function" ? get_e_charts(id) : null);
+  const put = (id, html) => { const e = $id(id); if (e) e.innerHTML = html; };
+
+  // Average rows [district, year, month, max temp, rain, humidity] over districts
+  function byMonth(rows) {
+    const g = new Map();
+    rows.forEach((r) => {
+      const k = r[1] * 100 + r[2];
+      if (!g.has(k)) g.set(k, []);
+      g.get(k).push(r);
+    });
+    return [...g.keys()].sort((a, b) => a - b).map((k) => {
+      const v = g.get(k);
+      return { y: Math.floor(k / 100), m: k % 100, t: mean(v.map((r) => r[3])), r: mean(v.map((r) => r[4])), h: mean(v.map((r) => r[5])) };
+    });
+  }
+
+  function update() {
+    const place = $id("f-district").value, from = +$id("f-from").value, to = +$id("f-to").value;
+    const di = D.districts.indexOf(place);               // -1 means all districts
+    const where = di < 0 ? "Botswana" : place;
+    const inPlace = (r) => di < 0 || r[0] === di;
+    const all = byMonth(D.monthly.filter(inPlace));
+    const rows = all.filter((d) => d.y >= from && d.y <= to);
+    const normal = MONTHS.map((_, i) => {
+      const n = D.normals.filter((r) => inPlace(r) && r[1] === i + 1);
+      return { t: mean(n.map((r) => r[2])), r: mean(n.map((r) => r[3])) };
+    });
+    const label = (d) => MONTHS[d.m - 1] + " " + d.y;
+
+    // Temperature by month, with a 12-month average (uses earlier months if available)
+    const rolling = rows.map((d) => {
+      const i = all.indexOf(d);
+      return i < 11 ? null : r1(mean(all.slice(i - 11, i + 1).map((x) => x.t)));
+    });
+    chart("c-temp").setOption({
+      xAxis: { data: rows.map(label) },
+      series: [{ data: rows.map((d) => r1(d.t)) }, { data: rolling }],
+    });
+    const hot = rows.reduce((a, b) => (b.t > a.t ? b : a));
+    put("i-temp", "<b>" + LONG[hot.m - 1] + " " + hot.y + " was the hottest month</b>, with an average daytime high of " + r1(hot.t) + "°C. The bold line smooths out the seasons.");
+
+    // Temperature against normal: each month is compared with its own normal
+    const years = [];
+    for (let y = from; y <= to; y++) {
+      const v = rows.filter((d) => d.y === y);
+      if (v.length) years.push({ y, n: v.length, a: r1(mean(v.map((d) => d.t - normal[d.m - 1].t))) });
+    }
+    const yl = (d) => d.y + (d.n < 12 ? "*" : "");
+    chart("c-anom").setOption({
+      xAxis: { data: years.map(yl) },
+      series: [{ data: years.map((d) => ({ value: d.a, itemStyle: { color: d.a >= 0 ? HOT : COOL, borderRadius: d.a >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] } })) }],
+    });
+    const warm = years.reduce((a, b) => (b.a > a.a ? b : a));
+    const above = years.filter((d) => d.a > 0).length;
+    const partial = years.find((d) => d.n < 12);
+    const one = years.length === 1, a0 = years[0].a;
+    put("i-anom", (one
+      ? "<b>" + years[0].y + (a0 === 0 ? " matched the normal temperature" : " was " + Math.abs(a0) + "°C " + (a0 > 0 ? "hotter" : "cooler") + " than normal") + ".</b> Normal is the 1991\u20132020 average."
+      : (warm.a > 0
+        ? "<b>" + warm.y + " was " + warm.a + "°C hotter than normal.</b> "
+        : "<b>No year here was hotter than normal.</b> ") +
+        above + " of " + years.length + " years ran above the 1991\u20132020 average.") +
+      (partial ? " *" + partial.y + " covers " + partial.n + " months." : ""));
+
+    // Rain by season, July to June, complete seasons only
+    const seasons = [];
+    for (let y = from; y < to; y++) {
+      const v = rows.filter((d) => (d.y === y && d.m >= 7) || (d.y === y + 1 && d.m <= 6));
+      if (v.length === 12) seasons.push({ s: y + "/" + String(y + 1).slice(2), mm: Math.round(sum(v.map((d) => d.r))) });
+    }
+    const normalRain = Math.round(sum(normal.map((n) => n.r)));
+    chart("c-rain").setOption({
+      xAxis: { data: seasons.map((d) => d.s) },
+      series: [{
+        data: seasons.map((d) => ({ value: d.mm, itemStyle: { color: d.mm >= normalRain ? TEAL : DRY } })),
+        markLine: { symbol: "none", silent: true, animation: false, data: seasons.length ? [{ yAxis: normalRain }] : [],
+          lineStyle: { color: "#5a6e6d", width: 1.5, type: [6, 4] },
+          label: { position: "insideEndTop", color: "#17302f", fontWeight: 600, backgroundColor: "#fff", padding: [2, 5], borderRadius: 4, formatter: "Normal " + normalRain + " mm" } },
+      }],
+    });
+    if (seasons.length) {
+      const wet = seasons.reduce((a, b) => (b.mm > a.mm ? b : a)), dry = seasons.reduce((a, b) => (b.mm < a.mm ? b : a));
+      const below = seasons.filter((d) => d.mm < normalRain).length;
+      put("i-rain", "<b>" + below + " of " + seasons.length + " seasons were drier than normal</b> (orange). Totals ranged from " +
+        dry.mm + " mm in " + dry.s + " to " + wet.mm + " mm in " + wet.s + ".");
+    } else put("i-rain", "<b>Choose at least two years</b> to see a full rainy season, which runs from July to June.");
+
+    // District heatmap: always every district, for the chosen years
+    const cells = [], avg = D.districts.map((_, i) => {
+      const v = D.monthly.filter((r) => r[0] === i && r[1] >= from && r[1] <= to);
+      const byM = MONTHS.map((_, m) => { const x = v.filter((r) => r[2] === m + 1); return x.length ? r1(mean(x.map((r) => r[3]))) : null; });
+      byM.forEach((t, m) => { if (t !== null) cells.push([MONTHS[m], D.districts[i], t]); });
+      return mean(byM.filter((t) => t !== null));
+    });
+    const order = D.districts.map((d, i) => [d, avg[i]]).sort((a, b) => a[1] - b[1]).map((d) => d[0]);
+    const temps = cells.map((c) => c[2]), lo = Math.min(...temps), hi = Math.max(...temps);
+    chart("c-heat").setOption({
+      xAxis: { data: MONTHS }, yAxis: { data: order },
+      visualMap: [{ min: lo, max: hi, text: [Math.round(hi) + "°", Math.round(lo) + "°"] }],
+      series: [{ data: cells.map((c) => ({ value: c })) }],
+    });
+    const peak = cells.find((c) => c[2] === hi);
+    put("i-heat", "<b>" + peak[1] + " in " + LONG[MONTHS.indexOf(peak[0])] + " is the hottest combination</b>, averaging " + hi +
+      "°C. " + order[order.length - 1] + " is the hottest district overall and " + order[0] + " the coolest.");
+
+    // Typical year: rain and humidity by calendar month
+    const cal = MONTHS.map((_, i) => { const v = rows.filter((d) => d.m === i + 1); return v.length ? { r: mean(v.map((d) => d.r)), h: mean(v.map((d) => d.h)) } : { r: 0, h: 0 }; });
+    chart("c-cal").setOption({ series: [{ data: cal.map((d) => Math.round(d.r)) }, { data: normal.map((n) => Math.round(n.r)) }] });
+    chart("c-hum").setOption({ series: [{ data: cal.map((d) => r1(d.h)) }] });
+    const total = sum(cal.map((d) => d.r)), wetPart = sum([10, 11, 0, 1, 2].map((i) => cal[i].r));
+    const winter = Math.round(sum([5, 6, 7].map((i) => cal[i].r)));
+    put("i-cal", MONTHS.every((_, i) => rows.some((d) => d.m === i + 1))
+      ? "<b>" + Math.round((100 * wetPart) / total) + "% of rain falls from November to March.</b> June to August brings only " + winter + " mm in total."
+      : "<b>This year isn't complete yet</b>, so months without data show as empty.");
+    const hs = cal.map((d) => d.h), hMax = Math.max(...hs), hMin = Math.min(...hs.filter((h) => h > 0));
+    put("i-hum", "<b>" + LONG[hs.indexOf(hMax)] + " air holds " + r1(hMax / hMin) + " times the moisture of " + LONG[hs.indexOf(hMin)] + "</b>, tracking the rainy season.");
+
+    // Number cards
+    const kpi = (cls, value, note) => {
+      const box = [...document.querySelectorAll(".bslib-value-box")].find((b) => b.querySelector(".value-box-title")?.textContent.trim() === cls);
+      const v = box && box.querySelector(".value-box-value");
+      if (v) v.innerHTML = value + '<span class="kpi-note">' + note + "</span>";
+    };
+    const tAnom = r1(mean(rows.map((d) => d.t - normal[d.m - 1].t)));
+    kpi("Average daytime high", r1(mean(rows.map((d) => d.t))) + "°C", signed(tAnom, "°C") + " vs normal");
+    if (seasons.length) {
+      const m = mean(seasons.map((d) => d.mm));
+      kpi("Average rain per season", Math.round(m) + " mm", signed(Math.round((100 * m) / normalRain - 100), "%") + " vs normal");
+    } else kpi("Average rain per season", "\u2013", "needs two years");
+    const sun = di < 0 ? mean(D.sunshine) : D.sunshine[di];
+    kpi("Sunshine in " + D.sunYear, Math.round(sun).toLocaleString("en") + " hrs", r1(sun / 365) + " hrs a day");
+    put("f-status", "Showing <b>" + where + "</b>, " + label(rows[0]) + " to " + label(rows[rows.length - 1]));
+  }
+
+  // Phones have no room for the zoom tools beside the legend, which wraps to two rows
+  if (window.innerWidth < 576 && chart("c-ghg")) chart("c-ghg").setOption({ toolbox: { show: false }, grid: { top: 60 } });
+
+  ["f-district", "f-from", "f-to"].forEach((id) => $id(id).addEventListener("change", function () {
+    // Keep the range valid by moving the other end
+    if (+$id("f-from").value > +$id("f-to").value) $id(id === "f-from" ? "f-to" : "f-from").value = this.value;
+    update();
+  }));
+  $id("f-reset").addEventListener("click", () => {
+    $id("f-district").value = "all";
+    $id("f-from").selectedIndex = 0;
+    $id("f-to").selectedIndex = $id("f-to").options.length - 1;
+    update();
+  });
+  update();
+});
+</script>

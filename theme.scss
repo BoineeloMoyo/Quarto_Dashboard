@@ -54,6 +54,8 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   > * { background: transparent !important; }
   .value-box-title { font-size: 0.875rem; font-weight: 500; color: $ink-soft; }
   .value-box-value { font-size: 1.9rem; font-weight: 650; letter-spacing: -0.02em; }
+  .value-box-value { line-height: 1.2; p { margin: 0; } }
+  .kpi-note { display: block; font-size: 0.8rem; font-weight: 500; letter-spacing: 0; color: $ink-soft; }
   .value-box-showcase { color: $teal; }
   .value-box-showcase .bi { font-size: 2.1rem; }
 }
@@ -111,6 +113,16 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .quarto-dashboard-content .with-insight .tile { animation: none; transition: none; }
 }
 
+// Filter bar
+.quarto-dashboard-content .card:has(.filters) { overflow: visible; }
+.quarto-dashboard-content .filters {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
+  label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 600; margin: 0; }
+  .form-select { width: auto; border-color: #b9cbc7; border-radius: 6px; }
+  .btn { border: 1px solid #b9cbc7; border-radius: 6px; color: $ink; &:hover { background: #e9f4f1; } }
+  .status { margin-left: auto; font-size: 0.85rem; color: $ink-soft; b { color: $ink; } }
+}
+
 // Data page
 .quarto-dashboard-content .data-card {
   gap: 0.6rem;
@@ -164,7 +176,7 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
     height: 380px !important;
     min-height: 0 !important;
   }
-  .quarto-dashboard-content .card:has(.waffle) { height: auto !important; }
+  .quarto-dashboard-content .card:is(:has(.waffle), :has(.filters)) { height: auto !important; }
   .quarto-dashboard-content .with-insight {
     .waffle-wrap { flex-direction: column; gap: 1rem; padding-bottom: 0.5rem; }
     .waffle { flex: 0 0 auto; width: 100%; max-width: 270px; }
