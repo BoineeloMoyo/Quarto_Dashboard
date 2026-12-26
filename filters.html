@@ -154,6 +154,13 @@ window.addEventListener("load", function () {
     if (+$id("f-from").value > +$id("f-to").value) $id(id === "f-from" ? "f-to" : "f-from").value = this.value;
     update();
   }));
+  // The weather pages share one filter bar: move it to whichever page is open
+  function moveFilters() {
+    const slot = document.querySelector(".tab-pane.active .filter-slot");
+    if (slot) slot.append(document.querySelector(".filters"));
+  }
+  document.addEventListener("shown.bs.tab", moveFilters);
+  moveFilters();
   $id("f-reset").addEventListener("click", () => {
     $id("f-district").value = "all";
     $id("f-from").selectedIndex = 0;
