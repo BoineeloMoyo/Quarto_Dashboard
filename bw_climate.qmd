@@ -3,7 +3,7 @@ title: "Botswana Climate Metrics Dashboard"
 format: 
   dashboard:
     orientation: rows
-    scrolling: true
+    scrolling: false
     include-after-body: filters.html
     theme: [default, theme.scss]
     nav-buttons: [github]
@@ -32,9 +32,9 @@ invisible(lapply(packages, library, character.only = TRUE))
 # Teal = water and general metrics, warm = heat, four hues only for the gases.
 pal <- list(
   ink = "#17302f", ink_soft = "#5a6e6d", line = "#e3eae8",
-  teal = "#008975", heat = "#c4532d",
-  gases = c("#008975", "#c9761a", "#3f6fc4", "#b0487f"),
-  heat_ramp = c("#fdf0e6", "#f6c9a4", "#e8935f", "#c4532d", "#7d2a17")
+  teal = "#008975", orange = "#c9761a",
+  gases = c("#007363", "#c9761a", "#22ab94"),
+  heat_ramp = c("#fdf3e3", "#f3cb95", "#dd9340", "#b8650f", "#6f3a08")
 )
 month_order <- month.abb
 chart_font <- "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -195,6 +195,13 @@ source_row <- function(icon, name, what, url) {
 }
 div(
   class = "side",
+  div(class = "author",
+      span(class = "avatar", "BM"),
+      span(tags$small("Designed by:"), tags$b("Boineelo Moyo"))),
+  div(class = "author-links",
+      a(class = "portfolio", href = "https://boineelomoyo.github.io/Portfolio/", target = "_blank", rel = "noopener",
+        "See my portfolio ", tags$i(class = "bi bi-arrow-up-right")),
+      a(href = "https://boineelomoyo.github.io/Portfolio/#contact", target = "_blank", rel = "noopener", "Contact me")),
   tags$p(class = "lead-line", "How Botswana's climate is changing, and what the country emits."),
   div(class = "fresh",
       tags$i(class = "bi bi-arrow-repeat"),
@@ -202,7 +209,8 @@ div(
   tags$h2("Explore"),
   tags$ul(
     class = "guide",
-    tags$li(tags$b("Climate"), " Pick a district and years to compare heat and rain with normal."),
+    tags$li(tags$b("Climate"), " Pick a district and years to compare heat with normal."),
+    tags$li(tags$b("Rainfall & Humidity"), " See wet and dry seasons, for the same district and years."),
     tags$li(tags$b("Risk & Emissions"), " See which gases and sectors matter most."),
     tags$li(tags$b("Data"), " Browse and download every table.")
   ),
@@ -217,9 +225,6 @@ div(
   source_row("cloud-haze2", "Our World in Data", "Emissions by gas and sector", "https://ourworldindata.org/profile/co2/botswana"),
   source_row("shield-exclamation", "IMF", "INFORM climate risk scores", "https://climatedata.imf.org/pages/country-data"),
   source_row("exclamation-triangle", "Statistics Botswana", "Natural hazards, 2017 digest", "https://www.statsbots.org.bw/sites/default/files/publications/Botswana%20Environment%20Natural%20Disaster%20Digest_2017.pdf"),
-  div(class = "author",
-      span(class = "avatar", "BM"),
-      span(tags$small("Created by"), a(href = "https://boineelomoyo.github.io/Portfolio/", target = "_blank", rel = "noopener", "Boineelo Moyo"))),
   a(class = "paper", href = "https://link.springer.com/article/10.1007/s41976-024-00171-7", target = "_blank", rel = "noopener",
     tags$i(class = "bi bi-journal-text"), " Related research on climate, electricity and vegetation")
 )
@@ -251,7 +256,7 @@ climate_json <- toJSON(list(
 ), digits = 2)
 ```
 
-## Row {height=74px}
+## Row {height=62px}
 
 ```{r filters}
 year_select <- function(id, selected) {
@@ -259,7 +264,8 @@ year_select <- function(id, selected) {
     tags$option(value = y, selected = if (y == selected) NA, y)
   }))
 }
-div(
+# One filter bar for both weather pages: filters.html moves it to the open page
+div(class = "filter-slot", div(
   class = "filters",
   tags$label(span("District"), tags$select(
     id = "f-district", class = "form-select form-select-sm",
@@ -271,10 +277,10 @@ div(
   tags$button(id = "f-reset", type = "button", class = "btn btn-sm", "Reset"),
   span(id = "f-status", class = "status", `aria-live` = "polite"),
   tags$script(id = "climate-data", type = "application/json", HTML(climate_json))
-)
+))
 ```
 
-## Row {height=150px}
+## Row {height=120px}
 
 ```{r kpi_temp}
 #| content: valuebox
@@ -300,39 +306,9 @@ list(value = "...")
 list(value = "...")
 ```
 
-## Row {height=420px}
+## Row
 
-```{r temp_trend}
-#| title: Daytime high by month (°C)
-blank("c-temp") |>
-  e_line(y, name = "Monthly average", symbol = "none", smooth = 0.3, lineStyle = list(width = 1.2, opacity = 0.55)) |>
-  e_line(y2, name = "12-month average", symbol = "none", smooth = 0.3, lineStyle = list(width = 3.5)) |>
-  e_color(c("#e8935f", "#7d2a17")) |>
-  style_chart(legend = TRUE, unit = "°C") |>
-  e_x_axis(boundaryGap = FALSE) |>
-  e_y_axis(scale = TRUE) |>
-  live_insight("i-temp")
-```
-
-```{r temp_anomaly}
-#| title: Temperature compared with normal (°C)
-blank("c-anom") |>
-  e_bar(y, name = "Difference from normal", barMaxWidth = 24) |>
-  style_chart(unit = "°C") |>
-  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11), axisLine = list(onZero = FALSE, show = FALSE)) |>
-  live_insight("i-anom")
-```
-
-## Row {height=420px}
-
-```{r rain_seasons}
-#| title: Rainfall per season compared with normal (mm)
-blank("c-rain") |>
-  e_bar(y, name = "Rainfall (mm)", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
-  style_chart(unit = " mm") |>
-  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11)) |>
-  live_insight("i-rain")
-```
+### Column {width=50%}
 
 ```{r heatmap}
 #| title: Average daytime high by district (°C)
@@ -349,7 +325,51 @@ data.frame(Month = month.abb[1:2], District = district_names[1:2], Temperature =
   live_insight("i-heat")
 ```
 
-## Row {height=360px}
+### Column {.tabset width=50%}
+
+```{r temp_trend}
+#| title: Daytime high by month (°C)
+blank("c-temp") |>
+  e_line(y, name = "Monthly average", symbol = "none", smooth = 0.3, lineStyle = list(width = 1.2, opacity = 0.55)) |>
+  e_line(y2, name = "12-month average", symbol = "none", smooth = 0.3, lineStyle = list(width = 3.5)) |>
+  e_color(c(pal$orange, pal$teal)) |>
+  style_chart(legend = TRUE, unit = "°C") |>
+  e_x_axis(boundaryGap = FALSE) |>
+  e_y_axis(scale = TRUE) |>
+  live_insight("i-temp")
+```
+
+```{r temp_anomaly}
+#| title: Compared with normal (°C)
+blank("c-anom") |>
+  e_bar(y, name = "Difference from normal", barMaxWidth = 24) |>
+  style_chart(unit = "°C") |>
+  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11), axisLine = list(onZero = FALSE, show = FALSE)) |>
+  live_insight("i-anom")
+```
+
+# Rainfall & Humidity
+
+## Row {height=62px}
+
+```{r filters_rain}
+div(class = "filter-slot")
+```
+
+## Row
+
+### Column {width=50%}
+
+```{r rain_seasons}
+#| title: Rainfall per season compared with normal (mm)
+blank("c-rain") |>
+  e_bar(y, name = "Rainfall (mm)", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
+  style_chart(unit = " mm") |>
+  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11)) |>
+  live_insight("i-rain")
+```
+
+### Column {width=50%}
 
 ```{r rain_calendar}
 #| title: Rain through the year (mm per month)
@@ -378,7 +398,7 @@ ghg_prev <- filter(ghg, year == ghg_now$year - 1)
 sectors <- read_csv("./data/ghg_sectors.csv", show_col_types = FALSE) |> slice_max(year, n = 1)
 ```
 
-# Risk & Emissions
+# Risk & Emissions {scrolling="true"}
 
 ## Row {height=150px}
 
@@ -501,7 +521,7 @@ bar_chart(
   )
 ```
 
-# Data
+# Data {scrolling="true"}
 
 ## Row {height=420px}
 
