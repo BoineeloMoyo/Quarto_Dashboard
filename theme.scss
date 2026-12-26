@@ -109,6 +109,27 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .quarto-dashboard-content .with-insight .tile { animation: none; transition: none; }
 }
 
+// Data page
+.quarto-dashboard-content .data-card {
+  gap: 0.6rem;
+
+  .about { flex: 0 0 auto; margin: 0; font-size: 0.875rem; color: $ink-soft; }
+  .data-bar {
+    display: flex; flex-direction: row; flex: 0 0 auto; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 0.5rem;
+  }
+  .meta { font-size: 0.8rem; color: $ink-soft; }
+  .btn { border-radius: 6px; font-weight: 600; }
+  .data-table {
+    display: block; flex: 1 1 0; min-height: 0; overflow: auto;
+    border: 1px solid $line; border-radius: 6px;
+  }
+  table { width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+  th, td { padding: 0.3rem 0.65rem; white-space: nowrap; text-align: left; }
+  th { position: sticky; top: 0; background: #e9f4f1; color: $ink; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #f7faf9; }
+}
+
 // Sidebar
 .bslib-sidebar-layout > .sidebar {
   background: #fff !important;
