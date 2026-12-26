@@ -46,7 +46,7 @@ $font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetic
 .quarto-dashboard-content .card-body:has(.html-widget) { overflow: hidden !important; }
 
 // Number cards
-.quarto-dashboard-content .card.bslib-value-box {
+body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   background-color: #fff !important;
   background-image: none !important;
   color: $ink !important;
@@ -56,6 +56,83 @@ $font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetic
   .value-box-value { font-size: 1.9rem; font-weight: 650; letter-spacing: -0.02em; }
   .value-box-showcase { color: $teal; }
   .value-box-showcase .bi { font-size: 2.1rem; }
+}
+
+// Insights and waffle. Nested under .with-insight so these rules outrank the
+// fill layout Quarto adds to every div inside a card.
+.quarto-dashboard-content .with-insight {
+  gap: 0.6rem; width: 100%; min-width: 0; overflow: hidden;
+
+  .insight {
+    display: flex; flex-direction: row; gap: 0.55rem; flex: 0 0 auto;
+    padding: 0.5rem 0.75rem;
+    background: #e9f4f1; border-left: 3px solid $teal; border-radius: 0 6px 6px 0;
+    font-size: 0.85rem; line-height: 1.4; color: $ink;
+    max-width: 100%; white-space: normal;
+    > span { flex: 1 1 0; min-width: 0; }
+    .bi { color: $teal; }
+  }
+
+  .waffle-wrap {
+    display: flex; flex-direction: row; flex: 1 1 auto;
+    align-items: center; justify-content: center; gap: 1.75rem;
+  }
+  .waffle {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px;
+    flex: 0 1 280px; aspect-ratio: 1;
+  }
+  .tile {
+    display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
+    border-radius: 4px; overflow: hidden;
+    color: rgba(255, 255, 255, 0.85); font-size: 0.7rem; line-height: 1;
+    transition: opacity 0.2s;
+    animation: tile-in 0.35s ease-out backwards;
+  }
+  .waffle-key { display: grid; gap: 0.7rem; flex: 0 0 auto; }
+  .key {
+    display: flex; flex-direction: row; gap: 0.6rem; align-items: flex-start;
+    transition: opacity 0.2s; cursor: default;
+  }
+  .key div { display: block; flex: none; overflow: visible; }
+  .swatch {
+    display: grid; place-items: center; width: 26px; height: 26px; margin-top: 2px;
+    border-radius: 6px; color: #fff; font-size: 0.8rem;
+  }
+  .key-share { font-size: 1.05rem; font-weight: 700; line-height: 1.15; }
+  .key-label { font-size: 0.8rem; line-height: 1.25; }
+  .key-value { font-size: 0.75rem; color: $ink-soft; line-height: 1.25; }
+
+  @for $g from 1 through 4 {
+    .waffle-wrap:has(.g#{$g}:hover) :is(.tile, .key):not(.g#{$g}) { opacity: 0.2; }
+  }
+}
+@keyframes tile-in { from { opacity: 0; transform: scale(0.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .quarto-dashboard-content .with-insight .tile { animation: none; transition: none; }
+}
+
+// Data page
+.quarto-dashboard-content .data-card {
+  gap: 0.6rem;
+
+  .about { flex: 0 0 auto; margin: 0; font-size: 0.875rem; color: $ink-soft; }
+  .data-bar {
+    display: flex; flex-direction: row; flex: 0 0 auto; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 0.5rem;
+  }
+  .meta { font-size: 0.8rem; color: $ink-soft; }
+  .btn {
+    border-radius: 6px; border-color: #0b6358; background: #0b6358; color: #fff; font-weight: 600;
+    &:hover, &:focus-visible { background: $teal-dark; border-color: $teal-dark; }
+  }
+  .data-table {
+    display: block; flex: 1 1 0; min-height: 0; overflow: auto;
+    border: 1px solid $line; border-radius: 6px;
+  }
+  table { width: 100%; margin: 0; font-size: 0.8rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+  th, td { padding: 0.3rem 0.65rem; white-space: nowrap; text-align: left; }
+  th { position: sticky; top: 0; background: #e9f4f1; color: $ink; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #f7faf9; }
 }
 
 // Sidebar
@@ -86,5 +163,13 @@ $font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetic
   .quarto-dashboard-content .card:not(.bslib-value-box) {
     height: 380px !important;
     min-height: 0 !important;
+  }
+  .quarto-dashboard-content .card:has(.waffle) { height: auto !important; }
+  .quarto-dashboard-content .with-insight {
+    .waffle-wrap { flex-direction: column; gap: 1rem; padding-bottom: 0.5rem; }
+    .waffle { flex: 0 0 auto; width: 100%; max-width: 270px; }
+    .waffle-key { grid-template-columns: 1fr 1fr; width: 100%; }
+    .key > div { flex: 1 1 0; min-width: 0; }
+    .key-label { white-space: normal; }
   }
 }
