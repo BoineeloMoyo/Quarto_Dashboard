@@ -2,8 +2,8 @@
 title: "Botswana Climate Metrics Dashboard"
 format: 
   dashboard:
-    orientation: columns
-    css: styles.css
+    orientation: rows
+    theme: [default, theme.scss]
     nav-buttons: [github]
     github: https://github.com/BoineeloMoyo/Quarto_Dashboard/
 ---
@@ -19,33 +19,71 @@ for (loc in c("en_US.UTF-8", "C.UTF-8")) {
 }
 invisible(Sys.setlocale("LC_TIME", "C"))
 
-packages <- c("dplyr", "tidyr", "readr", "ggplot2", "plotly", "echarts4r", "htmltools")
+packages <- c("dplyr", "tidyr", "readr", "echarts4r", "htmltools", "jquerylib")
 missing_packages <- setdiff(packages, rownames(installed.packages()))
 if (length(missing_packages) > 0) {
   install.packages(missing_packages, repos = "https://cloud.r-project.org")
 }
 invisible(lapply(packages, library, character.only = TRUE))
 
-# Donut showing a score out of 10. The card heading supplies the title.
-score_donut <- function(score) {
-  data.frame(name = c("Score", "Remaining"), value = c(score, 10 - score)) |>
-    e_charts(name) |>
-    e_pie(
-      value,
-      radius = c("60%", "85%"),
-      label = list(
-        show = TRUE, position = "center", formatter = format(score, nsmall = 1),
-        fontSize = 28, fontWeight = "bold", color = "#1e3435"
-      ),
-      labelLine = list(show = FALSE),
-      itemStyle = list(borderRadius = 6, borderColor = "#fff", borderWidth = 2)
+# One palette for the whole dashboard; page colours are in theme.scss.
+# Teal = water and general metrics, warm = heat, four hues only for the gases.
+pal <- list(
+  ink = "#17302f", ink_soft = "#5a6e6d", line = "#e3eae8",
+  teal = "#008975", heat = "#c4532d",
+  gases = c("#008975", "#c9761a", "#3f6fc4", "#b0487f"),
+  heat_ramp = c("#fdf0e6", "#f6c9a4", "#e8935f", "#c4532d", "#7d2a17")
+)
+month_order <- month.abb
+chart_font <- "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+
+# Shared look for every chart: type, axes, grid, tooltip and legend
+style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 20) {
+  e |>
+    e_text_style(fontFamily = chart_font, color = pal$ink) |>
+    e_x_axis(
+      axisLine = list(lineStyle = list(color = pal$line)), axisTick = list(show = FALSE),
+      axisLabel = list(color = pal$ink_soft, fontSize = 11), splitLine = list(show = FALSE)
     ) |>
-    e_color(c("#2d5e5b", "#e0e0e0")) |>
-    e_legend(show = FALSE)
+    e_y_axis(
+      axisLine = list(show = FALSE), axisTick = list(show = FALSE),
+      axisLabel = list(color = pal$ink_soft, fontSize = 11),
+      splitLine = list(lineStyle = list(color = pal$line))
+    ) |>
+    e_grid(top = if (legend) 34 else 14, bottom = 6, left = left, right = right, containLabel = TRUE) |>
+    e_legend(show = legend, top = 0, left = 0, icon = "roundRect", itemWidth = 12, itemHeight = 8,
+             textStyle = list(color = pal$ink_soft)) |>
+    e_tooltip(
+      trigger = trigger, confine = TRUE, backgroundColor = "#fff", borderColor = pal$line, borderWidth = 1,
+      textStyle = list(color = pal$ink, fontSize = 12)
+    )
+}
+
+# Horizontal bars with the value at the tip. `label` and `value` are vectors,
+# listed top to bottom; `track` draws the full scale behind each bar.
+bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
+  data.frame(label = rev(label), value = rev(value)) |>
+    e_charts(label) |>
+    e_bar(
+      value, name = series, barMaxWidth = 18,
+      showBackground = track, backgroundStyle = list(color = "#e6f1ef", borderRadius = 4),
+      itemStyle = list(borderRadius = c(0, 4, 4, 0)),
+      label = list(show = TRUE, position = "right", color = pal$ink, fontWeight = 600,
+                   formatter = htmlwidgets::JS("function(p){return parseFloat(p.value[0]);}"))
+    ) |>
+    e_flip_coords() |>
+    e_color(pal$teal) |>
+    style_chart(trigger = "item", left = 18, right = 48) |>
+    e_x_axis(show = FALSE, max = max)
 }
 ```
 
 #  {.sidebar}
+
+```{r jquery}
+# Quarto's sidebar toggle needs jQuery but does not bundle it
+jquerylib::jquery_core()
+```
 
 **Dashboard Overview**
 
@@ -68,9 +106,9 @@ This interactive dashboard offers a comprehensive visualization of Botswana's cl
 More information about how we are worsening our climate change challenges and impacting electricity and vegetation can be found on [this publication](https://link.springer.com/article/10.1007/s41976-024-00171-7).
 :::
 
-# Climate {orientation="columns"}
-## Column {width="70%"}
-### Row {height=25%}
+# Climate
+
+## Row {height=18%}
 
 ```{r sunshine}
 #| content: valuebox
@@ -86,11 +124,8 @@ list(value = "3,436 hrs")
 #| icon: thermometer-half
 #| color: light
 # Mean of the monthly maximums across all districts and months
-avg_daytime_high <- read_csv("./data/high_temps.csv", show_col_types = FALSE) |>
-  select(-Districts) |>
-  as.matrix() |>
-  mean() |>
-  round(1)
+high_temps <- read_csv("./data/high_temps.csv", show_col_types = FALSE)
+avg_daytime_high <- round(mean(as.matrix(select(high_temps, -Districts))), 1)
 list(value = paste0(avg_daytime_high, "°C"))
 ```
 
@@ -100,7 +135,8 @@ list(value = paste0(avg_daytime_high, "°C"))
 #| icon: cloud-rain
 #| color: light
 # Mean of the yearly totals, 2003-2023
-avg_annual_rain <- read_csv("./data/bw_rainfall.csv", show_col_types = FALSE) |>
+rainfall <- read_csv("./data/bw_rainfall.csv", show_col_types = FALSE)
+avg_annual_rain <- rainfall |>
   group_by(year) |>
   summarise(total = sum(precipitation)) |>
   pull(total) |>
@@ -109,240 +145,131 @@ avg_annual_rain <- read_csv("./data/bw_rainfall.csv", show_col_types = FALSE) |>
 list(value = paste(avg_annual_rain, "mm"))
 ```
 
-```{r hazards}
-#| title: Natural Hazard Occurrence (%)
-data.frame(
-  Hazard = c("Storm", "Epidemic", "Drought", "Flood"),
-  Percentage = c(5.6, 16.7, 22.2, 55.6)
-) |>
-  e_charts(Hazard) |>
-  e_bar(Percentage, name = "Share", label = list(show = TRUE, position = "right")) |>
-  e_flip_coords() |>
-  e_color("#2d5e5b") |>
-  e_x_axis(show = FALSE, max = 75) |>
-  e_y_axis(axisTick = list(show = FALSE), axisLine = list(show = FALSE)) |>
-  e_grid(top = 5, bottom = 5, left = 5, right = 35, containLabel = TRUE) |>
-  e_tooltip() |>
-  e_legend(show = FALSE)
-```
+## Row {height=43%}
 
-### Column
 ```{r heatmap}
-#| title: Average Monthly Maximum Temperature by District (°C)
-teals <- c("#1e3435", "#2d5e5b","#418186", "#77aeb2","#abcbcf")
-temp <- read_csv("./data/high_temps.csv")
-temp_long <- temp |>
-  pivot_longer(cols = -Districts, names_to = "Month", values_to = "Temperature")
-
-# Create an ordered factor for months
-month_order <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-temp_long$Month <- factor(temp_long$Month, levels = month_order, ordered = TRUE)
-p <- ggplot(temp_long, aes(x = Month, y = Districts, fill = Temperature, text = 
-    paste("Temp:", Temperature, "°C", "<br>District: ", Districts, "<br>Month: ", Month))) +
-  geom_tile() +
-  scale_fill_gradient2(low = "#abcbcf", mid = "#418186", high = "#1e3435", midpoint = mean(temp_long$Temperature)) +
-  theme_minimal() +
-  theme(axis.title = element_text(family = "Helvetica", face = "bold", size = 10),
-  axis.text = element_text(family = "Helvetica", size = 10),
-  axis.text.x = element_text(angle = 90, size = 9)) +
-  labs(x = NULL, y = NULL, fill = "°C")
-
-ggplotly(p, tooltip = "text") |>
-  config(displayModeBar = FALSE)
+#| title: Average monthly maximum temperature by district (°C)
+# Districts run from coolest (bottom) to hottest (top)
+high_temps |>
+  mutate(avg = rowMeans(across(-Districts))) |>
+  arrange(avg) |>
+  select(-avg) |>
+  pivot_longer(-Districts, names_to = "Month", values_to = "Temperature") |>
+  e_charts(Month) |>
+  e_heatmap(Districts, Temperature, name = "Max temperature",
+            itemStyle = list(borderColor = "#fff", borderWidth = 1)) |>
+  e_visual_map(Temperature, calculable = FALSE, orient = "vertical", right = 0, top = "middle",
+               itemWidth = 10, itemHeight = 110,
+               text = paste0(round(rev(range(select(high_temps, -Districts)))), "°"), inRange = list(color = pal$heat_ramp),
+               textStyle = list(color = pal$ink_soft, fontSize = 11)) |>
+  style_chart(trigger = "item", right = 56) |>
+  e_tooltip(formatter = htmlwidgets::JS(
+    "function(p){return p.value[1] + ', ' + p.value[0] + '<br><b>' + p.value[2] + '°C</b>';}"
+  ))
 ```
+
+```{r line}
+#| title: Daytime land surface temperature, 2004–2020 (°C)
+read_csv("./data/temperature_series.csv", show_col_types = FALSE) |>
+  mutate(Date = as.Date(Year, format = "%b %d, %Y")) |>
+  e_charts(Date) |>
+  e_line(LST_Day, name = "Daytime LST", symbol = "none", lineStyle = list(width = 1.5)) |>
+  e_color(pal$heat) |>
+  style_chart() |>
+  e_y_axis(min = 10)
+```
+
+## Row {height=39%}
 
 ```{r rainfall}
-#| title: Rainfall every 5 days, 2003–2023
-
-# Load rainfall data
-df <- read_csv("./data/bw_rainfall.csv")
-
-# Convert month + year to Date
-df <- df %>%
-  mutate(date = as.Date(paste(year, month, "01", sep = "-"), format = "%Y-%b-%d"))
-
-# Plot rainfall
-p <- ggplot(df, aes(x = date, y = precipitation, group = year)) +
-  geom_line(alpha = 0.7, aes(text = paste0("Date: ", date, "<br>Rain: ", precipitation, " mm"))) +
-  theme_minimal() +
-  labs(
-    x = NULL, y = "Precipitation (mm)"
-  ) +
-  theme(
-    plot.title = element_text(hjust = 0.5, face = "bold"),
-    axis.title.x = element_text(size = 10, face = "bold"),
-    axis.title.y = element_text(size = 10, face = "bold"),
-    legend.position = "none"
-  )
-
-# Interactive
-ggplotly(p, tooltip = "text") |>
-  config(displayModeBar = FALSE)
-
-
+#| title: Rainfall every 5 days, 2003–2023 (mm)
+rainfall |>
+  mutate(Date = as.Date(paste(year, month), format = "%Y %b-%d")) |>
+  e_charts(Date) |>
+  e_line(precipitation, name = "Rainfall", symbol = "none", lineStyle = list(width = 1),
+         areaStyle = list(opacity = 0.15)) |>
+  e_color(pal$teal) |>
+  style_chart()
 ```
 
-## Column {width="30%"}
-### Row {height=50%}
 ```{r humidity}
-#| title: Absolute Humidity by Month (g/m³)
-# Load Data
-data <- read_csv("./data/humidity_BW.csv")
-
-# Create an ordered factor for months
-month_order <- c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-data$Month <- factor(data$Month, levels = month_order, ordered = TRUE)
-
-teals <- rev(c("#1e3435", "#2d5e5b", "#418186", "#77aeb2", "#abcbcf"))
-
-data <- data |> 
-  mutate(Fill_Color = cut(Measurement, breaks = 5, labels = teals, include.lowest = TRUE))
-
-# Calculate the maximum measurement for the background bars
-max_measurement <- max(data$Measurement)
-
-# Create ggplot
-p <- ggplot(data, aes(x = Month, y = Measurement, fill = Fill_Color, text = 
-paste("Month: ", Month, "<br>Humidity: ", Measurement, "g/m³"))) +
-  geom_col(aes(y = max_measurement), fill = "gray90", width = 0.8) + 
-  geom_col(aes(fill = Fill_Color), width = 0.6) +
-  scale_fill_identity() +  
-  theme_classic() +
-  labs(
-    x = NULL,
-    y = NULL
-  ) +
-  theme(
-    plot.title = element_text(family = "Helvetica", face = "bold", size = 14, hjust = 0.5, color = "#1e3435"),
-    axis.title = element_text(face = "bold.italic", size = 9),
-    axis.text.x = element_text(angle = 45, hjust = 1),
-    legend.position = "none", 
-    panel.background = element_rect(fill = "white"),
-    plot.background = element_rect(fill = "white")
-  )
-
-# Convert ggplot to plotly for interactivity
-ggplotly(p, tooltip = "text") |>
-  config(displayModeBar = FALSE)
+#| title: Absolute humidity by month (g/m³)
+read_csv("./data/humidity_BW.csv", show_col_types = FALSE) |>
+  arrange(match(Month, month_order)) |>
+  e_charts(Month) |>
+  e_bar(Measurement, name = "Humidity", barMaxWidth = 24,
+        itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
+  e_color(pal$teal) |>
+  style_chart()
 ```
 
-### Row {height=50%}
-```{r co2_emissions}
-#| title: GHG Emissions by Sector, 2021 (Mt CO₂e)
+# Risk & Emissions
 
-# Define data
-sectors <- c("Land use", "Agriculture", "Energy", "Waste", "Industrial Processes")
-amounts <- c(41.1, 14.2, 6.5, 0.2694, 0.2247)  # million tonnes CO2e, 2021
-colors <- c("#1e3435", "#2d5e5b", "#418186", "#77aeb2", "#abcbcf")
+## Row {height=18%}
 
-# Calculate percentages
-total <- sum(amounts)
-percentages <- (amounts / total) * 100
-labels <- paste0(sectors, "<br>", amounts, " Mt (", sprintf("%.1f%%", percentages), ")")
-
-# Create interactive Plotly Donut Chart
-donut_plotly <- plot_ly(
-  labels = sectors, 
-  values = amounts, 
-  textinfo = "percent",
-  textposition = "inside",
-  text = labels, 
-  hoverinfo = "text",
-  marker = list(colors = colors),
-  hole = 0.5,  # Creates the donut effect
-  type = "pie"
-) |>
-  layout(
-    margin = list(t = 20, b = 20, l = 20, r = 20),
-    legend = list(orientation = "h", x = 0.5, xanchor = "center", y = -0.05),
-    uniformtext = list(minsize = 10, mode = "hide"),
-    annotations = list(
-      list(
-        x = 0.5, y = 0.5,  
-        text = "CO<sub>2</sub>e", 
-        showarrow = FALSE,
-        font = list(family = "Helvetica", face = "bold", size = 14, hjust = 0.5, color = "#1e3435")  
-      )
-    )
-  )
-
-# Show the interactive chart
-donut_plotly |>
-  config(displayModeBar = FALSE)
+```{r risk_indicator}
+#| content: valuebox
+#| title: "Climate risk score (out of 10)"
+#| icon: shield-exclamation
+#| color: light
+list(value = "4.0")
 ```
 
-# Risk & Emissions {orientation="columns"}
-## Column {width="20%"}
-### Row {height=30%}
-```{r climate_vul}
-#| title: Vulnerability (/10)
-score_donut(3.6)
-```
-
-### Row {height=30%}
 ```{r global_emms}
 #| content: valuebox
-#| title: "Share of global GHG emissions, 2021"
+#| title: "Share of global GHG, 2021"
 #| icon: globe
 #| color: light
 list(value = "0.05%")
 ```
 
-### Row {height=40%}
-```{r hazard_exposure}
-#| title: Hazard & Exposure (/10)
-score_donut(3.8)
-```
-
-## Column 
-### Row {height=50%}
-```{r line}
-#| title: Daytime Land Surface Temperature, 2004–2020 (°C)
-read_csv("./data/temperature_series.csv", show_col_types = FALSE) |>
-  mutate(Date = as.Date(Year, format = "%b %d, %Y")) |>
-  e_charts(Date) |>
-  e_area(LST_Day, name = "Daytime LST", symbol = "none") |>
-  e_color("#2d5e5b") |>
-  e_tooltip(trigger = "axis") |>
-  e_legend(show = FALSE) |>
-  e_grid(top = 20, bottom = 10, left = 10, right = 20, containLabel = TRUE)
-```
-
-### Row {height=50%}
-```{r ghg_trends}
-#| title: GHG Emissions by Gas, 2000–2021 (Mt CO₂e, excluding land use)
-# A stacked area keeps the y axis meaningful: its height is total emissions
-read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
-  mutate(across(-Year, ~ round(.x / 1e6, 2)), Year = as.character(Year)) |>
-  e_charts(Year) |>
-  e_area(CO2, name = "CO₂", stack = "ghg", symbol = "none") |>
-  e_area(N20, name = "N₂O", stack = "ghg", symbol = "none") |>
-  e_area(CH4, name = "CH₄", stack = "ghg", symbol = "none") |>
-  e_area(FGas, name = "F-gases", stack = "ghg", symbol = "none") |>
-  e_color(c("#1e3435", "#418186", "#abcbcf", "#d9a441")) |>
-  e_tooltip(trigger = "axis") |>
-  e_legend(top = 0) |>
-  e_grid(top = 40, bottom = 10, left = 10, right = 20, containLabel = TRUE)
-```
-
-## Column {width=20%}
-### Row {height=30%}
-```{r risk_indicator}
-#| title: Overall Climate Risk (/10)
-score_donut(4)
-```
-
-### Row {height=30%}
 ```{r cagr}
 #| content: valuebox
-#| title: "GHG growth per year, 1990–2021"
-#| icon: bar-chart
+#| title: "Annual GHG growth, 1990–2021"
+#| icon: graph-up-arrow
 #| color: light
 list(value = "1.5%")
 ```
 
-### Row {height=40%}
-```{r coping_capa}
-#| title: Lack of Coping Capacity (/10)
-score_donut(4.6)
+## Row {height=45%}
+
+```{r ghg_trends}
+#| title: GHG emissions by gas, 2000–2021 (Mt CO₂e, excluding land use)
+# A stacked area keeps the y axis meaningful: its height is total emissions
+read_csv("./data/bw_ghg.csv", show_col_types = FALSE) |>
+  mutate(across(-Year, ~ round(.x / 1e6, 2)), Year = as.character(Year)) |>
+  e_charts(Year, boundaryGap = FALSE) |>
+  e_area(CO2, name = "CO₂", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
+  e_area(N20, name = "N₂O", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
+  e_area(CH4, name = "CH₄", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
+  e_area(FGas, name = "F-gases", stack = "ghg", symbol = "none", areaStyle = list(opacity = 0.75)) |>
+  e_color(pal$gases) |>
+  style_chart(legend = TRUE) |>
+  e_x_axis(boundaryGap = FALSE)
+```
+
+## Row {height=37%}
+
+```{r co2_emissions}
+#| title: GHG emissions by sector, 2021 (Mt CO₂e)
+bar_chart(
+  c("Land use", "Agriculture", "Energy", "Waste", "Industry"),
+  c(41.1, 14.2, 6.5, 0.27, 0.22), "Emissions"
+)
+```
+
+```{r risk_scores}
+#| title: INFORM risk components (out of 10)
+bar_chart(
+  c("Lack of coping capacity", "Hazard & exposure", "Vulnerability"),
+  c(4.6, 3.8, 3.6), "Score", max = 10, track = TRUE
+)
+```
+
+```{r hazards}
+#| title: Natural hazard occurrence (%)
+bar_chart(
+  c("Flood", "Drought", "Epidemic", "Storm"),
+  c(55.6, 22.2, 16.7, 5.6), "Share"
+)
 ```
