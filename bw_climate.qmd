@@ -32,9 +32,9 @@ invisible(lapply(packages, library, character.only = TRUE))
 # Teal = water and general metrics, warm = heat, four hues only for the gases.
 pal <- list(
   ink = "#17302f", ink_soft = "#5a6e6d", line = "#e3eae8",
-  teal = "#008975", heat = "#c4532d",
-  gases = c("#008975", "#c9761a", "#3f6fc4", "#b0487f"),
-  heat_ramp = c("#fdf0e6", "#f6c9a4", "#e8935f", "#c4532d", "#7d2a17")
+  teal = "#008975", orange = "#c9761a",
+  gases = c("#007363", "#c9761a", "#22ab94"),
+  heat_ramp = c("#fdf3e3", "#f3cb95", "#dd9340", "#b8650f", "#6f3a08")
 )
 month_order <- month.abb
 chart_font <- "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -307,7 +307,7 @@ list(value = "...")
 blank("c-temp") |>
   e_line(y, name = "Monthly average", symbol = "none", smooth = 0.3, lineStyle = list(width = 1.2, opacity = 0.55)) |>
   e_line(y2, name = "12-month average", symbol = "none", smooth = 0.3, lineStyle = list(width = 3.5)) |>
-  e_color(c("#e8935f", "#7d2a17")) |>
+  e_color(c(pal$orange, pal$teal)) |>
   style_chart(legend = TRUE, unit = "°C") |>
   e_x_axis(boundaryGap = FALSE) |>
   e_y_axis(scale = TRUE) |>
