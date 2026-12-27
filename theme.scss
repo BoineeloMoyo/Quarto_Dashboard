@@ -75,42 +75,39 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
     .bi { color: $teal; }
   }
 
-  .waffle-wrap {
-    display: flex; flex-direction: row; flex: 1 1 auto;
-    align-items: center; justify-content: center; gap: 1.75rem;
+  .waffles {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 170px)); flex: 1 1 auto;
+    align-content: center; justify-content: center; gap: clamp(0.75rem, 1vw, 1.75rem);
   }
+  .waffle-item { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; cursor: default; }
   .waffle {
-    display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px;
-    flex: 0 1 280px; aspect-ratio: 1;
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px;
+    flex: 0 0 auto; width: 100%; aspect-ratio: 1;
   }
-  .tile {
-    display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
-    border-radius: 4px; overflow: hidden;
-    color: rgba(255, 255, 255, 0.85); font-size: 0.7rem; line-height: 1;
-    transition: opacity 0.2s;
-    animation: tile-in 0.35s ease-out backwards;
+  .tile { display: block; min-width: 0; min-height: 0; border-radius: 2px; background: #e3ecea; }
+  .tile.on { background: $teal; animation: tile-in 0.35s ease-out backwards; }
+  .waffle-text, .waffle-text div { display: block; flex: none; overflow: visible; }
+  .waffle-share {
+    font-size: 1.1rem; font-weight: 700; line-height: 1.3; white-space: nowrap;
+    .bi { color: $teal; font-size: 0.95rem; margin-right: 0.35rem; }
   }
-  .waffle-key { display: grid; gap: 0.55rem; flex: 0 0 auto; }
-  .key {
-    display: flex; flex-direction: row; gap: 0.6rem; align-items: flex-start;
-    transition: opacity 0.2s; cursor: default;
-  }
-  .key div { display: block; flex: none; overflow: visible; }
-  .swatch {
-    display: grid; place-items: center; width: 26px; height: 26px; margin-top: 2px;
-    border-radius: 6px; color: #fff; font-size: 0.8rem;
-  }
-  .key-share { font-size: 1.05rem; font-weight: 700; line-height: 1.15; }
-  .key-label { font-size: 0.8rem; line-height: 1.25; }
-  .key-value { font-size: 0.75rem; color: $ink-soft; line-height: 1.25; }
-
-  @for $g from 1 through 5 {
-    .waffle-wrap:has(.g#{$g}:hover) :is(.tile, .key):not(.g#{$g}) { opacity: 0.2; }
+  .waffle-label { font-size: 0.8rem; line-height: 1.3; white-space: normal; }
+  .waffle-value { font-size: 0.75rem; color: $ink-soft; line-height: 1.4; }
+}
+// Narrow cards on small laptops: three waffles, then two
+@media (min-width: 577px) {
+  .quarto-dashboard-content .with-insight:has(.waffles) { container-type: inline-size; }
+  @container (max-width: 470px) {
+    .quarto-dashboard-content .with-insight {
+      .waffles { grid-template-columns: repeat(3, minmax(0, 125px)); gap: 0.6rem 0.75rem; }
+      .waffle-item { gap: 0.3rem; }
+      .waffle { width: 68px; }
+    }
   }
 }
 @keyframes tile-in { from { opacity: 0; transform: scale(0.4); } }
 @media (prefers-reduced-motion: reduce) {
-  .quarto-dashboard-content .with-insight .tile { animation: none; transition: none; }
+  .quarto-dashboard-content .with-insight .tile { animation: none; }
 }
 
 // Filter bar
@@ -222,11 +219,10 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   }
   .quarto-dashboard-content .card:is(:has(.waffle), :has(.filter-slot)) { height: auto !important; }
   .quarto-dashboard-content .with-insight {
-    .waffle-wrap { flex-direction: column; gap: 1rem; padding-bottom: 0.5rem; }
-    .waffle { flex: 0 0 auto; width: 100%; max-width: 270px; }
-    .waffle-key { grid-template-columns: 1fr 1fr; width: 100%; }
-    .key > div { flex: 1 1 0; min-width: 0; }
-    .key-label { white-space: normal; }
+    .waffles { grid-template-columns: 1fr; gap: 1rem; padding-bottom: 0.5rem; }
+    .waffle-item { flex-direction: row; align-items: center; gap: 1rem; }
+    .waffle { width: 96px; }
+    .waffle-text { flex: 1 1 0; min-width: 0; }
   }
 }
 

@@ -66,9 +66,10 @@ style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 2
     )
 }
 
-# Waffle chart: 100 tiles, each worth 1% of the total. Shares are rounded so the
-# tiles always add up to 100 (largest remainder), and hovering lights up a group.
-waffle_chart <- function(label, value, icon, color, unit) {
+# One small waffle per group: 100 tiles each, filled from the bottom, one tile
+# per 1% of the total. Shares are rounded so the filled tiles add up to 100
+# across the groups (largest remainder).
+waffle_charts <- function(label, value, icon, unit) {
   share <- value / sum(value) * 100
   tiles <- floor(share)
   short <- 100 - sum(tiles)
@@ -76,30 +77,25 @@ waffle_chart <- function(label, value, icon, color, unit) {
     top_up <- order(share - tiles, decreasing = TRUE)[seq_len(short)]
     tiles[top_up] <- tiles[top_up] + 1
   }
-  group <- rep(seq_along(label), tiles)
-  tip <- sprintf("%s: %s %s (%.1f%%)", label, format(value, trim = TRUE, drop0trailing = TRUE), unit, share)
+  amount <- paste(format(value, trim = TRUE, drop0trailing = TRUE), unit)
+  tip <- sprintf("%s: %s (%.1f%%)", label, amount, share)
+  position <- as.vector(t(matrix(1:100, 10, byrow = TRUE)[10:1, ]))
   div(
-    class = "waffle-wrap",
-    div(
-      class = "waffle", role = "img", `aria-label` = paste(tip, collapse = "; "),
-      lapply(seq_along(group), function(i) {
-        g <- group[i]
-        div(class = paste0("tile g", g), title = tip[g],
-            style = sprintf("background:%s;animation-delay:%dms", color[g], i * 6),
-            tags$i(class = paste0("bi bi-", icon[g])))
-      })
-    ),
-    div(
-      class = "waffle-key",
-      lapply(seq_along(label), function(g) {
-        div(class = paste0("key g", g),
-            span(class = "swatch", style = paste0("background:", color[g]),
-                 tags$i(class = paste0("bi bi-", icon[g]))),
-            div(div(class = "key-share", sprintf("%.1f%%", share[g])),
-                div(class = "key-label", label[g]),
-                div(class = "key-value", paste(format(value[g], drop0trailing = TRUE), unit))))
-      })
-    )
+    class = "waffles",
+    lapply(seq_along(label), function(g) {
+      div(
+        class = "waffle-item", title = tip[g],
+        div(class = "waffle", role = "img", `aria-label` = tip[g],
+            lapply(position, function(n) {
+              if (n > tiles[g]) return(div(class = "tile"))
+              div(class = "tile on", style = sprintf("animation-delay:%dms", n * 8))
+            })),
+        div(class = "waffle-text",
+            div(class = "waffle-share", tags$i(class = paste0("bi bi-", icon[g])), sprintf("%.1f%%", share[g])),
+            div(class = "waffle-label", label[g]),
+            div(class = "waffle-value", amount[g]))
+      )
+    })
   )
 }
 
@@ -469,15 +465,14 @@ sector_groups <- with(sectors, c(
     fugitive + other_fuel_combustion,
   "Land use & waste" = land_use_change_and_forestry + waste
 ))
-waffle_chart(
+waffle_charts(
   label = names(sector_groups), value = round(unname(sector_groups), 1),
   icon  = c("flower1", "lightning-charge-fill", "truck", "building", "recycle"),
-  color = c("#0b3b3a", "#0f6259", "#1f8a7b", "#4fa898", "#7dbfb1"),
   unit  = "Mt CO₂e"
 ) |>
   with_insight(
     "<b>", names(which.max(sector_groups)), " produces ",
-    round(100 * max(sector_groups) / sum(sector_groups)), "% of emissions.</b> Each tile is 1% of the total."
+    round(100 * max(sector_groups) / sum(sector_groups)), "% of emissions.</b> Each filled tile is 1% of the total."
   )
 ```
 
