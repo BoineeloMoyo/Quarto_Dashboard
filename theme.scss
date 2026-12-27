@@ -60,20 +60,38 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .value-box-showcase .bi { font-size: 2.1rem; }
 }
 
-// Insights and waffle. Nested under .with-insight so these rules outrank the
-// fill layout Quarto adds to every div inside a card.
-.quarto-dashboard-content .with-insight {
-  gap: 0.6rem; width: 100%; min-width: 0; overflow: hidden;
-
-  .insight {
-    display: flex; flex-direction: row; gap: 0.55rem; flex: 0 0 auto;
-    padding: 0.5rem 0.75rem;
-    background: #e9f4f1; border-left: 3px solid $teal; border-radius: 0 6px 6px 0;
-    font-size: 0.85rem; line-height: 1.4; color: $ink;
-    max-width: 100%; white-space: normal;
-    > span { flex: 1 1 0; min-width: 0; }
-    .bi { color: $teal; }
+// Key points: the only explanatory text on a page, tinted to stand apart
+.quarto-dashboard-content .card:has(.key-points) { background: #e9f4f1; border-color: #cfe5df; }
+.quarto-dashboard-content .key-points {
+  display: block;
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    position: relative; margin: 0 0 0.4rem; padding-left: 1rem;
+    font-size: 0.875rem; line-height: 1.4;
+    &::before {
+      content: ""; position: absolute; left: 0; top: 0.5em;
+      width: 6px; height: 6px; border-radius: 50%; background: $teal;
+    }
+    &:last-child { margin-bottom: 0; }
   }
+}
+
+@media (min-width: 577px) {
+  // Below a chart the card is only as tall as its text; on its own row the
+  // points sit side by side
+  .quarto-dashboard-content .bslib-grid:has(> .card + .card .key-points) {
+    grid-template-rows: minmax(0, 1fr) auto !important;
+  }
+  .quarto-dashboard-content .bslib-grid:has(> .bslib-grid > .card:only-child .key-points) { align-content: start; }
+  .quarto-dashboard-content .card:only-child .key-points ul {
+    display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem;
+  }
+}
+
+// Waffles. Nested under .waffle-card so these rules outrank the fill layout
+// Quarto adds to every div inside a card.
+.quarto-dashboard-content .waffle-card {
+  width: 100%; min-width: 0; overflow: hidden;
 
   .waffles {
     display: grid; grid-template-columns: repeat(5, minmax(0, 170px)); flex: 1 1 auto;
@@ -96,9 +114,9 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
 }
 // Narrow cards on small laptops: three waffles, then two
 @media (min-width: 577px) {
-  .quarto-dashboard-content .with-insight:has(.waffles) { container-type: inline-size; }
+  .quarto-dashboard-content .waffle-card:has(.waffles) { container-type: inline-size; }
   @container (max-width: 470px) {
-    .quarto-dashboard-content .with-insight {
+    .quarto-dashboard-content .waffle-card {
       .waffles { grid-template-columns: repeat(3, minmax(0, 125px)); gap: 0.6rem 0.75rem; }
       .waffle-item { gap: 0.3rem; }
       .waffle { width: 68px; }
@@ -107,7 +125,7 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
 }
 @keyframes tile-in { from { opacity: 0; transform: scale(0.4); } }
 @media (prefers-reduced-motion: reduce) {
-  .quarto-dashboard-content .with-insight .tile { animation: none; }
+  .quarto-dashboard-content .waffle-card .tile { animation: none; }
 }
 
 // Filter bar
@@ -118,7 +136,7 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 600; margin: 0; }
   .form-select { width: auto; border-color: #b9cbc7; border-radius: 6px; }
   .btn { border: 1px solid #b9cbc7; border-radius: 6px; color: $ink; &:hover { background: #e9f4f1; } }
-  .status { margin-left: auto; font-size: 0.85rem; color: $ink-soft; b { color: $ink; } }
+  .status { margin-left: auto; max-width: 100%; white-space: normal; font-size: 0.85rem; color: $ink-soft; b { color: $ink; } }
 }
 
 // Data page
@@ -217,18 +235,13 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
     height: 380px !important;
     min-height: 0 !important;
   }
-  .quarto-dashboard-content .card:is(:has(.waffle), :has(.filter-slot)) { height: auto !important; }
-  .quarto-dashboard-content .with-insight {
+  .quarto-dashboard-content .card:is(:has(.waffle), :has(.filter-slot), :has(.key-points)) { height: auto !important; }
+  .quarto-dashboard-content .waffle-card {
     .waffles { grid-template-columns: 1fr; gap: 1rem; padding-bottom: 0.5rem; }
     .waffle-item { flex-direction: row; align-items: center; gap: 1rem; }
     .waffle { width: 96px; }
     .waffle-text { flex: 1 1 0; min-width: 0; }
   }
-}
-
-// Short windows: the stacked charts drop their insight so the plot stays readable
-@media (max-height: 740px) and (min-width: 577px) {
-  .quarto-dashboard-content .with-insight:has(#i-cal, #i-hum) .insight { display: none; }
 }
 
 // Chart tabs: names stay on one line; on phones the tabs share the width equally
