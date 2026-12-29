@@ -299,7 +299,6 @@ list(value = "...")
 ```
 
 ## Row
-
 ### Column {width=50%}
 
 ```{r heatmap}
@@ -338,7 +337,6 @@ blank("c-anom") |>
 ```
 
 # Rainfall & Humidity
-
 ## Row {height=62px}
 
 ```{r filters_rain}
