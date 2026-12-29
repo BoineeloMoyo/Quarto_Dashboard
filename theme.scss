@@ -52,12 +52,20 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   color: $ink !important;
 
   > * { background: transparent !important; }
-  .value-box-title { font-size: 0.875rem; font-weight: 500; color: $ink-soft; }
-  .value-box-value { font-size: 1.9rem; font-weight: 650; letter-spacing: -0.02em; }
-  .value-box-value { line-height: 1.2; p { margin: 0; } }
-  .kpi-note { display: block; font-size: 0.8rem; font-weight: 500; letter-spacing: 0; color: $ink-soft; }
-  .value-box-showcase { color: $teal; }
-  .value-box-showcase .bi { font-size: 2.1rem; }
+  .value-box-title { font-size: 0.8rem; font-weight: 500; line-height: 1.25; color: $ink-soft; }
+  .value-box-value { font-size: 1.4rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; p { margin: 0; } }
+  .kpi-note { display: block; font-size: 0.75rem; font-weight: 500; letter-spacing: 0; line-height: 1.3; color: $ink-soft; }
+
+  // Small icon on the left at every width, in place of bslib's large one
+  .card-body { padding: 0; }
+  .value-box-grid { display: flex !important; flex-direction: row; align-items: center; gap: 0.75rem; padding: 0.4rem 1rem; }
+  .value-box-area { flex: 1 1 0; min-width: 0; padding: 0; }
+  .value-box-showcase {
+    flex: 0 0 38px; width: 38px; height: 38px; margin: 0; padding: 0;
+    border-radius: 10px; background: #e9f4f1 !important; color: $teal;
+    .bi { min-width: 0; font-size: 1.15rem; line-height: 1; opacity: 1; }
+    .bi::before { vertical-align: 0; }
+  }
 }
 
 // Key points: the only explanatory text on a page, tinted to stand apart
@@ -206,6 +214,20 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   @container page (max-width: 960px) {
     #climate > .bslib-grid { grid-template-rows: auto minmax(104px, 17fr) minmax(200px, 74fr) !important; }
     #rainfall-humidity > .bslib-grid { grid-template-rows: auto minmax(300px, 1fr) !important; }
+  }
+  // Four number cards in a row leave no room for icons
+  @container page (max-width: 960px) {
+    body #risk-emissions .card.valuebox.bslib-value-box {
+      .value-box-showcase { display: none; }
+      .value-box-value { font-size: 1.2rem; }
+    }
+  }
+  @container page (max-width: 620px) {
+    body #climate .card.valuebox.bslib-value-box {
+      .value-box-showcase { display: none; }
+      .value-box-grid { padding-inline: 0.7rem; }
+      .value-box-value { font-size: 1.2rem; }
+    }
   }
   // Upright tablets: two charts to a row at most
   @container page (max-width: 730px) {
