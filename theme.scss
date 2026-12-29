@@ -90,7 +90,7 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
 
 // Filter bar
 .quarto-dashboard-content .card:has(.filter-slot) { overflow: visible; }
-.quarto-dashboard-content .card-body:has(.filter-slot) { padding-block: 0.6rem; overflow: visible; }
+.quarto-dashboard-content .card-body:has(.filter-slot) { padding-block: 0.3rem; overflow: visible; }
 .quarto-dashboard-content .filters {
   display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
   label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 600; margin: 0; }
@@ -198,60 +198,34 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   .quarto-dashboard-content .card:is(:has(.filter-slot), :has(.key-points)) { height: auto !important; }
 }
 
-// Risk & Emissions on tablets and small laptops. Sized by the space beside the
-// sidebar, so closing the sidebar brings the wider layout back.
+// Tablets and small laptops: every page still fills one screen. Sized by the
+// space beside the sidebar, so closing the sidebar brings the wider layout back.
+// The pixel minimums only matter in very short windows.
 @media (min-width: 577px) {
-  #risk-emissions { container: emissions / inline-size; }
-  @container emissions (max-width: 960px) {
-    #risk-emissions > .bslib-grid { grid-template-rows: none !important; grid-auto-rows: auto !important; }
-    #risk-emissions > .bslib-grid > .bslib-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      grid-template-rows: none !important;
-      grid-auto-rows: auto !important;
-      > .card { height: 300px; }
-      > .card.bslib-value-box { height: 120px; }
-      > .card:is(:has(#c-ghg), :has(#c-sectors)) { height: 360px; }
-      // Charts take the full width; the two short bar charts share a row
-      > .card:is(:has(#c-ghg), :has(#c-sectors)),
-      > .card:first-child:not(.bslib-value-box) { grid-column: 1 / -1; }
+  .dashboard-page { container: page / inline-size; }
+  @container page (max-width: 960px) {
+    #climate > .bslib-grid { grid-template-rows: auto minmax(104px, 17fr) minmax(200px, 74fr) !important; }
+    #rainfall-humidity > .bslib-grid { grid-template-rows: auto minmax(300px, 1fr) !important; }
+  }
+  // Upright tablets: two charts to a row at most
+  @container page (max-width: 730px) {
+    #climate > .bslib-grid > .bslib-grid:last-child {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(200px, 1.2fr) minmax(180px, 1fr) !important;
     }
   }
-  @container emissions (max-width: 620px) {
-    #risk-emissions > .bslib-grid > .bslib-grid {
-      > .card.bslib-value-box { height: 150px; } // the icon moves above the text
-      > .card:not(.bslib-value-box) { grid-column: 1 / -1; }
+  @container page (max-width: 620px) {
+    #rainfall-humidity > .bslib-grid > .bslib-grid:last-child {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: minmax(360px, 1fr) minmax(360px, 1.1fr) !important;
     }
-  }
-}
-
-// Climate and Rainfall & Humidity in the same narrow spaces. Down to 820px the
-// page still fits the window; below that the cards stack and the page scrolls.
-@media (min-width: 577px) {
-  #climate, #rainfall-humidity { container: weather / inline-size; }
-  @container weather (max-width: 960px) {
-    #climate > .bslib-grid { grid-template-rows: auto 150px minmax(3em, 1fr) !important; }
-    #rainfall-humidity > .bslib-grid { grid-template-rows: auto minmax(3em, 1fr) !important; }
-    // Both chart tabs fit side by side
-    .quarto-dashboard-content #climate .card.tabset {
-      .card-header { padding-inline: 0.5rem; }
-      .nav-tabs .nav-link { padding: 0.4rem; font-size: 0.8rem; }
+    #risk-emissions > .bslib-grid {
+      grid-template-rows: 150px minmax(420px, 1.1fr) minmax(360px, 1fr) !important;
+      > .bslib-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      > .bslib-grid:nth-child(2) { grid-template-columns: minmax(0, 1fr) !important; }
+      > .bslib-grid:nth-child(3) > .card:last-child { grid-column: 1 / -1; }
     }
-  }
-  @container weather (max-width: 820px) {
-    :is(#climate, #rainfall-humidity) > .bslib-grid {
-      flex: none; padding-bottom: 1.5rem;
-      grid-template-rows: none !important; grid-auto-rows: auto !important;
-      > .bslib-grid:not(:has(.bslib-value-box)) { grid-template-columns: minmax(0, 1fr) !important; }
-      .bslib-grid { grid-template-rows: none !important; grid-auto-rows: auto !important; }
-      .card { height: 340px; }
-      .card:has(#c-heat) { height: 460px; }
-      .card.bslib-value-box { height: 150px; }
-      .card:is(:has(.filter-slot), :has(.key-points)) { height: auto; }
-    }
-  }
-  @container weather (max-width: 620px) {
-    #climate > .bslib-grid .card.bslib-value-box { height: 168px; }
-    body #climate .card.valuebox.bslib-value-box .value-box-value { font-size: 1.5rem; }
+    #data > .bslib-grid > .bslib-grid { grid-template-columns: minmax(0, 1fr) !important; }
   }
 }
 
