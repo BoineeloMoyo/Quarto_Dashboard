@@ -214,6 +214,11 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
   @container page (max-width: 960px) {
     #climate > .bslib-grid { grid-template-rows: auto minmax(104px, 17fr) minmax(200px, 74fr) !important; }
     #rainfall-humidity > .bslib-grid { grid-template-rows: auto minmax(300px, 1fr) !important; }
+    // Both chart tabs fit side by side
+    .quarto-dashboard-content #climate .card.tabset {
+      .card-header { padding-inline: 0.4rem; }
+      .nav-tabs .nav-link { padding-inline: 0.3rem; }
+    }
   }
   // Four number cards in a row leave no room for icons
   @container page (max-width: 960px) {
@@ -254,13 +259,13 @@ body .quarto-dashboard-content .card.valuebox.bslib-value-box.bg-light {
 // Chart tabs: names stay on one line; on phones the tabs share the width equally
 .quarto-dashboard-content .card.tabset .nav-tabs {
   flex-wrap: nowrap;
-  .nav-link { padding: 0.45rem 0.8rem; font-size: 0.9rem; white-space: nowrap; }
+  .nav-link { padding: 0.35rem 0.7rem; font-size: 12px; white-space: nowrap; }
 }
 @media (max-width: 576px) {
   .quarto-dashboard-content .card.tabset {
     .card-header { padding-inline: 0.5rem; }
     .nav-tabs { width: 100%; }
     .nav-item { flex: 1 1 0; min-width: 0; }
-    .nav-tabs .nav-link { width: 100%; padding: 0.4rem; font-size: 0.8rem; line-height: 1.25; text-align: center; white-space: normal; }
+    .nav-tabs .nav-link { width: 100%; padding: 0.4rem; line-height: 1.25; text-align: center; white-space: normal; }
   }
 }
