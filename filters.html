@@ -132,8 +132,16 @@ window.addEventListener("load", function () {
     put("f-status", "Showing <b>" + where + "</b>, " + label(rows[0]) + " to " + label(rows[rows.length - 1]));
   }
 
-  // Phones have no room for the zoom tools beside the legend, which wraps to two rows
-  if (window.innerWidth < 576 && chart("c-ghg")) chart("c-ghg").setOption({ toolbox: { show: false }, grid: { top: 60 } });
+  // Narrow cards have no room for the zoom tools beside the legend, which on
+  // phones also wraps to two rows
+  const gas = chart("c-ghg");
+  if (gas) new ResizeObserver(([e]) => {
+    const w = e.contentRect.width;
+    if (w) gas.setOption({ toolbox: { show: w > 440 }, grid: { top: w < 330 ? 60 : 34 } });
+  }).observe($id("c-ghg"));
+
+  // Tablets start with the sidebar closed, so the charts get the width
+  if (window.innerWidth > 576 && window.innerWidth < 992) document.querySelector(".bslib-sidebar-layout > .collapse-toggle[aria-expanded='true']")?.click();
 
   // Fit the donut to its card: legend beside it, or below on a tall, narrow card
   const donut = chart("c-sectors");

@@ -170,7 +170,8 @@ bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
     e_flip_coords() |>
     e_color(pal$teal) |>
     style_chart(trigger = "item", left = 18, right = 48) |>
-    e_x_axis(show = FALSE, max = max)
+    e_x_axis(show = FALSE, max = max) |>
+    e_y_axis(axisLabel = list(width = 92, overflow = "break", lineHeight = 14, color = pal$ink_soft, fontSize = 11))
 }
 ```
 
@@ -253,7 +254,7 @@ climate_json <- toJSON(list(
 ), digits = 2)
 ```
 
-## Row {height=62px}
+## Row {height=9%}
 
 ```{r filters}
 year_select <- function(id, selected) {
@@ -277,7 +278,7 @@ div(class = "filter-slot", div(
 ))
 ```
 
-## Row {height=120px}
+## Row {height=17%}
 
 ```{r kpi_temp}
 #| content: valuebox
@@ -303,7 +304,7 @@ list(value = "...")
 list(value = "...")
 ```
 
-## Row
+## Row {height=74%}
 ### Column {width=50%}
 
 ```{r heatmap}
@@ -342,13 +343,13 @@ blank("c-anom") |>
 ```
 
 # Rainfall & Humidity
-## Row {height=62px}
+## Row {height=9%}
 
 ```{r filters_rain}
 div(class = "filter-slot")
 ```
 
-## Row
+## Row {height=91%}
 
 ### Column {width=50%}
 
@@ -400,7 +401,7 @@ sector_groups <- with(sectors, c(
 ```
 
 # Risk & Emissions 
-## Row {height=20%}
+## Row {height=17%}
 
 ```{r kpi_total}
 #| content: valuebox
@@ -434,7 +435,7 @@ list(value = paste0(round(ghg_now$share_of_world_pct, 2), "%"))
 list(value = "4.0")
 ```
 
-## Row {height=400px}
+## Row {height=45%}
 
 ```{r ghg_trends}
 #| title: Greenhouse gas emissions by gas (Mt CO₂e)
@@ -458,7 +459,7 @@ ghg |>
 donut_chart(names(sector_groups), round(unname(sector_groups), 1), "Mt CO₂e")
 ```
 
-## Row {height=300px}
+## Row {height=38%}
 
 ```{r risk_scores}
 #| title: INFORM risk scores (10 is worst)
@@ -487,8 +488,8 @@ ghg |>
   e_x_axis(boundaryGap = FALSE)
 ```
 
-# Data {scrolling="true"}
-## Row {height=420px}
+# Data
+## Row {height=50%}
 
 ```{r data_climate}
 #| title: Monthly climate by district
@@ -500,7 +501,7 @@ data_card("climate_monthly.csv", "Average daytime high, average temperature, rai
 data_card("climate_normals.csv", "The 1991–2020 average for each district and month, used as normal in the charts. Source: NASA POWER.")
 ```
 
-## Row {height=420px}
+## Row {height=50%}
 
 ```{r data_ghg}
 #| title: Emissions by gas
