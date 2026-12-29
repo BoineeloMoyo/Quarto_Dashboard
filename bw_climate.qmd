@@ -396,7 +396,7 @@ sector_groups <- with(sectors, c(
 ```
 
 # Risk & Emissions 
-## Row {height=150px}
+## Row {height=20%}
 
 ```{r kpi_total}
 #| content: valuebox
