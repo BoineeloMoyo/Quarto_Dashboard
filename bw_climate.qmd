@@ -395,8 +395,7 @@ sector_groups <- with(sectors, c(
 ))
 ```
 
-# Risk & Emissions {scrolling="true"}
-
+# Risk & Emissions 
 ## Row {height=150px}
 
 ```{r kpi_total}
@@ -504,7 +503,6 @@ bar_chart(
 ```
 
 # Data {scrolling="true"}
-
 ## Row {height=420px}
 
 ```{r data_climate}
