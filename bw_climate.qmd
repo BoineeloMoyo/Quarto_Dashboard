@@ -66,9 +66,10 @@ style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 2
     )
 }
 
-# Waffle chart: 100 tiles, each worth 1% of the total. Shares are rounded so the
-# tiles always add up to 100 (largest remainder), and hovering lights up a group.
-waffle_chart <- function(label, value, icon, color, unit) {
+# One small waffle per group: 100 tiles each, filled from the bottom, one tile
+# per 1% of the total. Shares are rounded so the filled tiles add up to 100
+# across the groups (largest remainder).
+waffle_charts <- function(label, value, icon, unit) {
   share <- value / sum(value) * 100
   tiles <- floor(share)
   short <- 100 - sum(tiles)
@@ -76,42 +77,34 @@ waffle_chart <- function(label, value, icon, color, unit) {
     top_up <- order(share - tiles, decreasing = TRUE)[seq_len(short)]
     tiles[top_up] <- tiles[top_up] + 1
   }
-  group <- rep(seq_along(label), tiles)
-  tip <- sprintf("%s: %s %s (%.1f%%)", label, format(value, trim = TRUE, drop0trailing = TRUE), unit, share)
-  div(
-    class = "waffle-wrap",
-    div(
-      class = "waffle", role = "img", `aria-label` = paste(tip, collapse = "; "),
-      lapply(seq_along(group), function(i) {
-        g <- group[i]
-        div(class = paste0("tile g", g), title = tip[g],
-            style = sprintf("background:%s;animation-delay:%dms", color[g], i * 6),
-            tags$i(class = paste0("bi bi-", icon[g])))
-      })
-    ),
-    div(
-      class = "waffle-key",
-      lapply(seq_along(label), function(g) {
-        div(class = paste0("key g", g),
-            span(class = "swatch", style = paste0("background:", color[g]),
-                 tags$i(class = paste0("bi bi-", icon[g]))),
-            div(div(class = "key-share", sprintf("%.1f%%", share[g])),
-                div(class = "key-label", label[g]),
-                div(class = "key-value", paste(format(value[g], drop0trailing = TRUE), unit))))
-      })
-    )
-  )
+  amount <- paste(format(value, trim = TRUE, drop0trailing = TRUE), unit)
+  tip <- sprintf("%s: %s (%.1f%%)", label, amount, share)
+  position <- as.vector(t(matrix(1:100, 10, byrow = TRUE)[10:1, ]))
+  bindFillRole(div(class = "waffle-card", div(
+    class = "waffles",
+    lapply(seq_along(label), function(g) {
+      div(
+        class = "waffle-item", title = tip[g],
+        div(class = "waffle", role = "img", `aria-label` = tip[g],
+            lapply(position, function(n) {
+              if (n > tiles[g]) return(div(class = "tile"))
+              div(class = "tile on", style = sprintf("animation-delay:%dms", n * 8))
+            })),
+        div(class = "waffle-text",
+            div(class = "waffle-share", tags$i(class = paste0("bi bi-", icon[g])), sprintf("%.1f%%", share[g])),
+            div(class = "waffle-label", label[g]),
+            div(class = "waffle-value", amount[g]))
+      )
+    })
+  )), item = TRUE, container = TRUE)
 }
 
-# Put a highlighted one-line takeaway above a chart. Wrap the key fact in <b>.
-with_insight <- function(chart, ...) {
-  bindFillRole(
-    div(class = "with-insight",
-        div(class = "insight", tags$i(class = "bi bi-lightbulb"), span(HTML(paste0(...)))),
-        chart),
-    item = TRUE, container = TRUE
-  )
+# Card body with a page's main findings as bullet points, so the charts stay
+# clean. Each argument is one bullet; give it an id for filters.html to fill in.
+key_points <- function(...) {
+  div(class = "key-points", tags$ul(lapply(list(...), function(x) if (inherits(x, "shiny.tag")) x else tags$li(HTML(x)))))
 }
+live_point <- function(id) tags$li(id = id)
 
 # Card body for the Data page: description, download button and a scrollable
 # table of every row, exactly as stored in the file.
@@ -156,7 +149,6 @@ smooth_area <- function(e, serie, name, stack = "total") {
 blank <- function(id, x = month.abb, y = 0) {
   data.frame(x = x, y = y, y2 = y) |> e_charts(x, elementId = id)
 }
-live_insight <- function(chart, id) with_insight(chart, "<span id='", id, "'></span>")
 
 # Horizontal bars with the value at the tip. `label` and `value` are vectors,
 # listed top to bottom; `track` draws the full scale behind each bar.
@@ -307,7 +299,6 @@ list(value = "...")
 ```
 
 ## Row
-
 ### Column {width=50%}
 
 ```{r heatmap}
@@ -321,8 +312,7 @@ data.frame(Month = month.abb[1:2], District = district_names[1:2], Temperature =
                textStyle = list(color = pal$ink_soft, fontSize = 11)) |>
   style_chart(trigger = "item", right = 56, formatter = htmlwidgets::JS(
     "function(p){return p.value[1] + ', ' + p.value[0] + '<br><b>' + p.value[2] + '°C</b>';}"
-  )) |>
-  live_insight("i-heat")
+  ))
 ```
 
 ### Column {.tabset width=50%}
@@ -335,8 +325,7 @@ blank("c-temp") |>
   e_color(c(pal$orange, pal$teal)) |>
   style_chart(legend = TRUE, unit = "°C") |>
   e_x_axis(boundaryGap = FALSE) |>
-  e_y_axis(scale = TRUE) |>
-  live_insight("i-temp")
+  e_y_axis(scale = TRUE)
 ```
 
 ```{r temp_anomaly}
@@ -344,12 +333,10 @@ blank("c-temp") |>
 blank("c-anom") |>
   e_bar(y, name = "Difference from normal", barMaxWidth = 24) |>
   style_chart(unit = "°C") |>
-  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11), axisLine = list(onZero = FALSE, show = FALSE)) |>
-  live_insight("i-anom")
+  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11), axisLine = list(onZero = FALSE, show = FALSE))
 ```
 
 # Rainfall & Humidity
-
 ## Row {height=62px}
 
 ```{r filters_rain}
@@ -365,8 +352,12 @@ div(class = "filter-slot")
 blank("c-rain") |>
   e_bar(y, name = "Rainfall (mm)", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
   style_chart(unit = " mm") |>
-  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11)) |>
-  live_insight("i-rain")
+  e_x_axis(axisLabel = list(rotate = 45, color = pal$ink_soft, fontSize = 11))
+```
+
+```{r points_rain}
+#| title: Key points
+key_points(live_point("i-rain"), live_point("i-cal"), live_point("i-hum"))
 ```
 
 ### Column {width=50%}
@@ -377,8 +368,7 @@ blank("c-cal") |>
   e_bar(y, name = "Selected years", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
   e_line(y2, name = "Normal (1991–2020)", symbol = "none", smooth = 0.4, lineStyle = list(width = 2)) |>
   e_color(c(pal$teal, pal$ink)) |>
-  style_chart(legend = TRUE, unit = " mm") |>
-  live_insight("i-cal")
+  style_chart(legend = TRUE, unit = " mm")
 ```
 
 ```{r humidity}
@@ -386,8 +376,7 @@ blank("c-cal") |>
 blank("c-hum") |>
   e_bar(y, name = "Humidity", barMaxWidth = 24, itemStyle = list(borderRadius = c(4, 4, 0, 0))) |>
   e_color(pal$teal) |>
-  style_chart(unit = " g/m³") |>
-  live_insight("i-hum")
+  style_chart(unit = " g/m³")
 ```
 
 ```{r emissions_data}
@@ -396,11 +385,18 @@ ghg <- read_csv("./data/ghg_emissions.csv", show_col_types = FALSE)
 ghg_now <- slice_max(ghg, year, n = 1)
 ghg_prev <- filter(ghg, year == ghg_now$year - 1)
 sectors <- read_csv("./data/ghg_sectors.csv", show_col_types = FALSE) |> slice_max(year, n = 1)
+sector_groups <- with(sectors, c(
+  "Agriculture" = agriculture,
+  "Electricity & heat" = electricity_and_heat,
+  "Transport" = transport + aviation_and_shipping,
+  "Buildings & industry" = buildings + industry + manufacturing_and_construction +
+    fugitive + other_fuel_combustion,
+  "Land use & waste" = land_use_change_and_forestry + waste
+))
 ```
 
-# Risk & Emissions {scrolling="true"}
-
-## Row {height=150px}
+# Risk & Emissions 
+## Row {height=20%}
 
 ```{r kpi_total}
 #| content: valuebox
@@ -434,7 +430,22 @@ list(value = paste0(round(ghg_now$share_of_world_pct, 2), "%"))
 list(value = "4.0")
 ```
 
-## Row {height=450px}
+## Row {height=auto}
+
+```{r points_emissions}
+#| title: Key points
+key_points(
+  paste0("<b>Emissions reached ", round(ghg_now$total_mt_co2e, 1), " Mt in ", ghg_now$year, "</b>, ",
+         if (ghg_now$total_mt_co2e >= ghg_prev$total_mt_co2e) "up " else "down ",
+         abs(round(100 * (ghg_now$total_mt_co2e / ghg_prev$total_mt_co2e - 1))), "% in a year."),
+  paste0("<b>", names(which.max(sector_groups)), " produces ",
+         round(100 * max(sector_groups) / sum(sector_groups)), "%</b> of all emissions."),
+  "<b>Coping capacity is the weakest point</b> in the risk score.",
+  "<b>Floods are over half</b> of recorded natural hazards."
+)
+```
+
+## Row {height=400px}
 
 ```{r ghg_trends}
 #| title: Greenhouse gas emissions by gas (Mt CO₂e)
@@ -450,64 +461,37 @@ ghg |>
   e_toolbox(right = 0, top = 0, itemSize = 13, itemGap = 12, iconStyle = list(borderColor = pal$ink_soft)) |>
   e_toolbox_feature("dataZoom", yAxisIndex = "none", title = list(zoom = "Zoom", back = "Undo zoom")) |>
   e_toolbox_feature("restore", title = "Reset") |>
-  e_toolbox_feature("saveAsImage", title = "Save image", name = "botswana-ghg-emissions") |>
-  with_insight(
-    "<b>Emissions reached ", round(ghg_now$total_mt_co2e, 1), " Mt in ", ghg_now$year, ", ",
-    if (ghg_now$total_mt_co2e >= ghg_prev$total_mt_co2e) "up " else "down ",
-    abs(round(100 * (ghg_now$total_mt_co2e / ghg_prev$total_mt_co2e - 1))), "% in a year.</b> ",
-    "Methane and nitrous oxide drive most of the swings."
-  )
+  e_toolbox_feature("saveAsImage", title = "Save image", name = "botswana-ghg-emissions")
 ```
 
 ```{r co2_emissions}
-#| title: !expr paste("Where emissions come from,", sectors$year)
-sector_groups <- with(sectors, c(
-  "Agriculture" = agriculture,
-  "Electricity & heat" = electricity_and_heat,
-  "Transport" = transport + aviation_and_shipping,
-  "Buildings & industry" = buildings + industry + manufacturing_and_construction +
-    fugitive + other_fuel_combustion,
-  "Land use & waste" = land_use_change_and_forestry + waste
-))
-waffle_chart(
+#| title: !expr paste0("Where emissions come from, ", sectors$year, " (each tile is 1%)")
+waffle_charts(
   label = names(sector_groups), value = round(unname(sector_groups), 1),
   icon  = c("flower1", "lightning-charge-fill", "truck", "building", "recycle"),
-  color = c("#0b3b3a", "#0f6259", "#1f8a7b", "#4fa898", "#7dbfb1"),
   unit  = "Mt CO₂e"
-) |>
-  with_insight(
-    "<b>", names(which.max(sector_groups)), " produces ",
-    round(100 * max(sector_groups) / sum(sector_groups)), "% of emissions.</b> Each tile is 1% of the total."
-  )
+)
 ```
 
-## Row {height=340px}
+## Row {height=300px}
 
 ```{r per_person}
 #| title: Emissions per person (tonnes CO₂e)
-person_peak <- slice_max(ghg, per_person_t_co2e, n = 1)
 ghg |>
   mutate(year = as.character(year)) |>
   e_charts(year) |>
   smooth_area(per_person_t_co2e, "Per person", stack = NULL) |>
   e_color(pal$teal) |>
   style_chart(unit = " t") |>
-  e_x_axis(boundaryGap = FALSE) |>
-  with_insight(
-    "<b>Each person accounts for ", round(ghg_now$per_person_t_co2e, 1), " tonnes a year.</b> The peak was ",
-    round(person_peak$per_person_t_co2e, 1), " tonnes in ", person_peak$year, "."
-  )
+  e_x_axis(boundaryGap = FALSE)
 ```
 
 ```{r risk_scores}
-#| title: INFORM risk components (out of 10)
+#| title: INFORM risk scores (10 is worst)
 bar_chart(
   c("Lack of coping capacity", "Hazard & exposure", "Vulnerability"),
   c(4.6, 3.8, 3.6), "Score", max = 10, track = TRUE
-) |>
-  with_insight(
-    "<b>Coping capacity is the weakest point</b>, scoring worse than exposure to hazards. Higher means more risk."
-  )
+)
 ```
 
 ```{r hazards}
@@ -515,14 +499,10 @@ bar_chart(
 bar_chart(
   c("Flood", "Drought", "Epidemic", "Storm"),
   c(55.6, 22.2, 16.7, 5.6), "Share"
-) |>
-  with_insight(
-    "<b>Floods make up over half of hazard occurrences</b>, more than twice the share of droughts."
-  )
+)
 ```
 
 # Data {scrolling="true"}
-
 ## Row {height=420px}
 
 ```{r data_climate}
