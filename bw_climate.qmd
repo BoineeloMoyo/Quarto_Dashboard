@@ -34,6 +34,7 @@ pal <- list(
   ink = "#17302f", ink_soft = "#5a6e6d", line = "#e3eae8",
   teal = "#008975", orange = "#c9761a",
   gases = c("#007363", "#c9761a", "#22ab94"),
+  sectors = c("#008975", "#c9761a", "#45b39d", "#9c5510", "#2fa58e"),
   heat_ramp = c("#fdf3e3", "#f3cb95", "#dd9340", "#b8650f", "#6f3a08")
 )
 month_order <- month.abb
@@ -66,37 +67,41 @@ style_chart <- function(e, trigger = "axis", legend = FALSE, left = 8, right = 2
     )
 }
 
-# One small waffle per group: 100 tiles each, filled from the bottom, one tile
-# per 1% of the total. Shares are rounded so the filled tiles add up to 100
-# across the groups (largest remainder).
-waffle_charts <- function(label, value, icon, unit) {
-  share <- value / sum(value) * 100
-  tiles <- floor(share)
-  short <- 100 - sum(tiles)
-  if (short > 0) {
-    top_up <- order(share - tiles, decreasing = TRUE)[seq_len(short)]
-    tiles[top_up] <- tiles[top_up] + 1
-  }
-  amount <- paste(format(value, trim = TRUE, drop0trailing = TRUE), unit)
-  tip <- sprintf("%s: %s (%.1f%%)", label, amount, share)
-  position <- as.vector(t(matrix(1:100, 10, byrow = TRUE)[10:1, ]))
-  bindFillRole(div(class = "waffle-card", div(
-    class = "waffles",
-    lapply(seq_along(label), function(g) {
-      div(
-        class = "waffle-item", title = tip[g],
-        div(class = "waffle", role = "img", `aria-label` = tip[g],
-            lapply(position, function(n) {
-              if (n > tiles[g]) return(div(class = "tile"))
-              div(class = "tile on", style = sprintf("animation-delay:%dms", n * 8))
-            })),
-        div(class = "waffle-text",
-            div(class = "waffle-share", tags$i(class = paste0("bi bi-", icon[g])), sprintf("%.1f%%", share[g])),
-            div(class = "waffle-label", label[g]),
-            div(class = "waffle-value", amount[g]))
-      )
-    })
-  )), item = TRUE, container = TRUE)
+# Donut with rounded, spaced slices. Hovering a slice pops it out and shows its
+# amount and share; the legend lists every share, so nothing depends on hover.
+donut_chart <- function(label, value, unit) {
+  share <- setNames(as.list(sprintf("%.1f%%", 100 * value / sum(value))), label)
+  data.frame(label = label, value = value) |>
+    e_charts(label, elementId = "c-sectors") |>
+    e_pie(
+      value, name = "Emissions", radius = c("54%", "84%"), center = c("27%", "50%"),
+      itemStyle = list(borderRadius = 9, borderColor = "#fff", borderWidth = 5),
+      label = list(show = FALSE), labelLine = list(show = FALSE),
+      emphasis = list(scaleSize = 7)
+    ) |>
+    e_color(pal$sectors) |>
+    e_text_style(fontFamily = chart_font, color = pal$ink) |>
+    e_title(
+      text = format(round(sum(value), 1)), subtext = unit, left = "26.4%", top = "middle", textAlign = "center",
+      itemGap = 2, textStyle = list(fontSize = 22, fontWeight = 700, color = pal$ink),
+      subtextStyle = list(fontSize = 11, color = pal$ink_soft)
+    ) |>
+    e_legend(
+      orient = "vertical", left = "55%", top = "middle", icon = "circle", itemWidth = 10, itemHeight = 10, itemGap = 11,
+      formatter = htmlwidgets::JS(sprintf(
+        "function(n){return '{v|' + (%s)[n] + '}' + n;}", toJSON(share, auto_unbox = TRUE)
+      )),
+      textStyle = list(color = pal$ink_soft, fontSize = 12,
+                       rich = list(v = list(width = 44, fontWeight = 700, color = pal$ink)))
+    ) |>
+    e_tooltip(
+      trigger = "item", confine = TRUE, backgroundColor = "#fff", borderColor = pal$line, borderWidth = 1,
+      padding = c(10, 14), textStyle = list(color = pal$ink, fontSize = 12),
+      formatter = htmlwidgets::JS(sprintf(
+        "function(p){return p.marker + '<b>' + p.name + '</b><br>' + p.value + ' %s<br>' + p.percent.toFixed(1) + '%% of emissions';}", unit
+      )),
+      extraCssText = "border-radius:10px;box-shadow:0 6px 20px rgba(11,59,58,.14)"
+    )
 }
 
 # Card body with a page's main findings as bullet points, so the charts stay
@@ -165,7 +170,8 @@ bar_chart <- function(label, value, series, max = NULL, track = FALSE) {
     e_flip_coords() |>
     e_color(pal$teal) |>
     style_chart(trigger = "item", left = 18, right = 48) |>
-    e_x_axis(show = FALSE, max = max)
+    e_x_axis(show = FALSE, max = max) |>
+    e_y_axis(axisLabel = list(width = 92, overflow = "break", lineHeight = 14, color = pal$ink_soft, fontSize = 11))
 }
 ```
 
@@ -248,7 +254,7 @@ climate_json <- toJSON(list(
 ), digits = 2)
 ```
 
-## Row {height=62px}
+## Row {height=9%}
 
 ```{r filters}
 year_select <- function(id, selected) {
@@ -272,7 +278,7 @@ div(class = "filter-slot", div(
 ))
 ```
 
-## Row {height=120px}
+## Row {height=17%}
 
 ```{r kpi_temp}
 #| content: valuebox
@@ -298,7 +304,7 @@ list(value = "...")
 list(value = "...")
 ```
 
-## Row
+## Row {height=74%}
 ### Column {width=50%}
 
 ```{r heatmap}
@@ -337,13 +343,13 @@ blank("c-anom") |>
 ```
 
 # Rainfall & Humidity
-## Row {height=62px}
+## Row {height=9%}
 
 ```{r filters_rain}
 div(class = "filter-slot")
 ```
 
-## Row
+## Row {height=91%}
 
 ### Column {width=50%}
 
@@ -383,7 +389,6 @@ blank("c-hum") |>
 #| include: false
 ghg <- read_csv("./data/ghg_emissions.csv", show_col_types = FALSE)
 ghg_now <- slice_max(ghg, year, n = 1)
-ghg_prev <- filter(ghg, year == ghg_now$year - 1)
 sectors <- read_csv("./data/ghg_sectors.csv", show_col_types = FALSE) |> slice_max(year, n = 1)
 sector_groups <- with(sectors, c(
   "Agriculture" = agriculture,
@@ -396,7 +401,7 @@ sector_groups <- with(sectors, c(
 ```
 
 # Risk & Emissions 
-## Row {height=20%}
+## Row {height=17%}
 
 ```{r kpi_total}
 #| content: valuebox
@@ -430,22 +435,7 @@ list(value = paste0(round(ghg_now$share_of_world_pct, 2), "%"))
 list(value = "4.0")
 ```
 
-## Row {height=auto}
-
-```{r points_emissions}
-#| title: Key points
-key_points(
-  paste0("<b>Emissions reached ", round(ghg_now$total_mt_co2e, 1), " Mt in ", ghg_now$year, "</b>, ",
-         if (ghg_now$total_mt_co2e >= ghg_prev$total_mt_co2e) "up " else "down ",
-         abs(round(100 * (ghg_now$total_mt_co2e / ghg_prev$total_mt_co2e - 1))), "% in a year."),
-  paste0("<b>", names(which.max(sector_groups)), " produces ",
-         round(100 * max(sector_groups) / sum(sector_groups)), "%</b> of all emissions."),
-  "<b>Coping capacity is the weakest point</b> in the risk score.",
-  "<b>Floods are over half</b> of recorded natural hazards."
-)
-```
-
-## Row {height=400px}
+## Row {height=45%}
 
 ```{r ghg_trends}
 #| title: Greenhouse gas emissions by gas (Mt CO₂e)
@@ -465,26 +455,11 @@ ghg |>
 ```
 
 ```{r co2_emissions}
-#| title: !expr paste0("Where emissions come from, ", sectors$year, " (each tile is 1%)")
-waffle_charts(
-  label = names(sector_groups), value = round(unname(sector_groups), 1),
-  icon  = c("flower1", "lightning-charge-fill", "truck", "building", "recycle"),
-  unit  = "Mt CO₂e"
-)
+#| title: !expr paste0("Where emissions come from, ", sectors$year)
+donut_chart(names(sector_groups), round(unname(sector_groups), 1), "Mt CO₂e")
 ```
 
-## Row {height=300px}
-
-```{r per_person}
-#| title: Emissions per person (tonnes CO₂e)
-ghg |>
-  mutate(year = as.character(year)) |>
-  e_charts(year) |>
-  smooth_area(per_person_t_co2e, "Per person", stack = NULL) |>
-  e_color(pal$teal) |>
-  style_chart(unit = " t") |>
-  e_x_axis(boundaryGap = FALSE)
-```
+## Row {height=38%}
 
 ```{r risk_scores}
 #| title: INFORM risk scores (10 is worst)
@@ -502,8 +477,19 @@ bar_chart(
 )
 ```
 
-# Data {scrolling="true"}
-## Row {height=420px}
+```{r per_person}
+#| title: Emissions per person (tonnes CO₂e)
+ghg |>
+  mutate(year = as.character(year)) |>
+  e_charts(year) |>
+  smooth_area(per_person_t_co2e, "Per person", stack = NULL) |>
+  e_color(pal$teal) |>
+  style_chart(unit = " t") |>
+  e_x_axis(boundaryGap = FALSE)
+```
+
+# Data
+## Row {height=50%}
 
 ```{r data_climate}
 #| title: Monthly climate by district
@@ -515,7 +501,7 @@ data_card("climate_monthly.csv", "Average daytime high, average temperature, rai
 data_card("climate_normals.csv", "The 1991–2020 average for each district and month, used as normal in the charts. Source: NASA POWER.")
 ```
 
-## Row {height=420px}
+## Row {height=50%}
 
 ```{r data_ghg}
 #| title: Emissions by gas

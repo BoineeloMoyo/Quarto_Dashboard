@@ -132,8 +132,36 @@ window.addEventListener("load", function () {
     put("f-status", "Showing <b>" + where + "</b>, " + label(rows[0]) + " to " + label(rows[rows.length - 1]));
   }
 
-  // Phones have no room for the zoom tools beside the legend, which wraps to two rows
-  if (window.innerWidth < 576 && chart("c-ghg")) chart("c-ghg").setOption({ toolbox: { show: false }, grid: { top: 60 } });
+  // Narrow cards have no room for the zoom tools beside the legend, which on
+  // phones also wraps to two rows
+  const gas = chart("c-ghg");
+  if (gas) new ResizeObserver(([e]) => {
+    const w = e.contentRect.width;
+    if (w) gas.setOption({ toolbox: { show: w > 440 }, grid: { top: w < 330 ? 60 : 34 } });
+  }).observe($id("c-ghg"));
+
+  // Tablets start with the sidebar closed, so the charts get the width
+  if (window.innerWidth > 576 && window.innerWidth < 992) document.querySelector(".bslib-sidebar-layout > .collapse-toggle[aria-expanded='true']")?.click();
+
+  // Fit the donut to its card: legend beside it, or below on a tall, narrow card
+  const donut = chart("c-sectors");
+  if (donut) new ResizeObserver(([e]) => {
+    const w = e.contentRect.width, h = e.contentRect.height;
+    if (!w || !h) return;
+    const below = w < 360 && h > 260, small = w < 400;
+    const x = below ? w / 2 : Math.min(w * (small ? 0.23 : 0.25), 190);
+    const y = below ? (h - 118) / 2 : h / 2;
+    const r = below ? Math.min(w / 2, (h - 130) / 2) - 6 : Math.min(h / 2, x) - 7;
+    const number = Math.max(13, Math.min(24, r * 0.28));
+    donut.setOption({
+      series: [{ center: [x, y], radius: [r * 0.64, r] }],
+      title: { left: x - 2, top: y - number * 0.95, textStyle: { fontSize: number }, subtextStyle: { fontSize: r < 60 ? 9 : 11 } },
+      legend: {
+        left: below ? "center" : x + r + (small ? 12 : 36), top: below ? h - 112 : "middle",
+        itemGap: small ? 7 : 11, textStyle: { fontSize: small ? 11 : 12, rich: { v: { width: small ? 38 : 44, fontSize: small ? 11 : 12 } } }
+      }
+    });
+  }).observe($id("c-sectors"));
 
   ["f-district", "f-from", "f-to"].forEach((id) => $id(id).addEventListener("change", function () {
     // Keep the range valid by moving the other end
