@@ -383,7 +383,6 @@ blank("c-hum") |>
 #| include: false
 ghg <- read_csv("./data/ghg_emissions.csv", show_col_types = FALSE)
 ghg_now <- slice_max(ghg, year, n = 1)
-ghg_prev <- filter(ghg, year == ghg_now$year - 1)
 sectors <- read_csv("./data/ghg_sectors.csv", show_col_types = FALSE) |> slice_max(year, n = 1)
 sector_groups <- with(sectors, c(
   "Agriculture" = agriculture,
@@ -428,21 +427,6 @@ list(value = paste0(round(ghg_now$share_of_world_pct, 2), "%"))
 #| icon: shield-exclamation
 #| color: light
 list(value = "4.0")
-```
-
-## Row {height=auto}
-
-```{r points_emissions}
-#| title: Key points
-key_points(
-  paste0("<b>Emissions reached ", round(ghg_now$total_mt_co2e, 1), " Mt in ", ghg_now$year, "</b>, ",
-         if (ghg_now$total_mt_co2e >= ghg_prev$total_mt_co2e) "up " else "down ",
-         abs(round(100 * (ghg_now$total_mt_co2e / ghg_prev$total_mt_co2e - 1))), "% in a year."),
-  paste0("<b>", names(which.max(sector_groups)), " produces ",
-         round(100 * max(sector_groups) / sum(sector_groups)), "%</b> of all emissions."),
-  "<b>Coping capacity is the weakest point</b> in the risk score.",
-  "<b>Floods are over half</b> of recorded natural hazards."
-)
 ```
 
 ## Row {height=400px}
